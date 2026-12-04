@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sahil Kumar Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, playful: a builder's portfolio opened live in an interview
+   IDEA a printed engineering notebook on grid paper: thick-ruled cards, stamped labels, a highlighter
+   PICTURE a results ledger in the hero, then one stamped card per project with an icon tile that reacts
+   COLOUR grid-paper #f3f0e8, ink #111, highlighter #e4ec3b, cyan tiles #4cc3f0, petrol button #1f5f7a; night #14130f
+   TYPE Archivo 900 uppercase headings + JetBrains Mono body
+   LAYOUT laptop: statement left, ledger right, cards full width; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3);--red:light-dark(#d7381f,#ff6a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:100px;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow-x:clip;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:900;text-transform:uppercase;line-height:1.02;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.box{background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.hl{background:var(--hl);color:#111;padding:0 .18em;box-shadow:5px 5px 0 var(--sh);display:inline-block;margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:8px;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.tag i{width:8px;height:8px;border-radius:50%;background:#111;animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:14px;font:700 14px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.03em;border:3px solid var(--ink);background:var(--panel);color:var(--ink);padding:10px 16px;min-height:46px;cursor:pointer;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s;text-decoration:none}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)}
+.btn.pri{background:var(--pe);color:#fff}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.ico{width:52px;height:52px;flex:none;display:grid;place-items:center;background:var(--cy);border:3px solid var(--ink);color:#111;transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .2s}
+.ico svg{width:26px;height:26px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.sec{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 32px;margin-bottom:24px}
+.sec h2{font-size:clamp(30px,4vw,52px)}
+.sec p{margin:0;max-width:56ch;color:var(--mute);font-size:14px}
+.js .rv{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+<script>document.documentElement.classList.add("js")</script>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:12px;z-index:5;margin:12px max(4vw,16px) 0}
+.top .in{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:8px 10px 8px 20px}
+.top b{font:900 20px Archivo,sans-serif;text-transform:uppercase}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font:700 13px Archivo,sans-serif;text-transform:uppercase}
+.top nav a{color:var(--ink);text-decoration:none;padding:8px 2px;border-bottom:3px solid transparent}
+.top nav a:hover,.top nav a.on{border-color:var(--hl)}
+.top nav .btn{padding:8px 14px;min-height:40px;border-bottom:3px solid var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px 48px;align-items:center;padding-top:clamp(28px,4vw,56px)}
+.hero h1{font-size:clamp(38px,5.4vw,70px);margin-top:18px}
+.hero .lede{margin:22px 0 0;max-width:54ch;color:var(--mute)}
+.feat{display:grid;gap:14px;margin-top:26px}
+.feat a{display:flex;align-items:center;gap:16px;padding:12px 14px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+.feat a:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--sh)}
+.feat a:hover .ico{transform:rotate(-12deg) scale(1.1);background:var(--hl)}
+.feat a:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--sh)}
+.feat .ico{width:44px;height:44px}.feat .ico svg{width:22px;height:22px}
+.feat b{display:block;font:800 15px Archivo,sans-serif;text-transform:uppercase}
+.feat span{font-size:13px;color:var(--mute)}
+.ledger{padding:22px}
+.ledger h3{font-size:22px;display:flex;justify-content:space-between;align-items:center}
+.ledger h3 small{font:500 12px "JetBrains Mono",monospace;text-transform:none;color:var(--mute)}
+.ledger ul{list-style:none;margin:14px 0 0;padding:0;border-top:3px solid var(--ink)}
+.ledger li a{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px dashed var(--mute);text-decoration:none;color:inherit;transition:background .15s,padding .15s}
+.ledger li a:hover{background:color-mix(in srgb,var(--hl) 45%,transparent);padding-left:10px}
+.ledger li b{font:900 24px Archivo,sans-serif;white-space:nowrap}
+.ledger li span{font-size:13px}
+.ledger li em{font-style:normal;font-weight:700;transition:transform .15s}
+.ledger li a:hover em{transform:translateX(4px)}
+.kuku{margin-top:16px;font-size:13px;padding:12px 14px;border:3px dashed var(--ink);background:color-mix(in srgb,var(--cy) 18%,var(--panel))}
+.kuku b{font-family:Archivo,sans-serif;text-transform:uppercase}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.top nav a:not(.btn){display:none}}
+</style>
+<header class="top"><div class="in box"><b>Sahil Kumar</b><nav aria-label="Sections"><a href="#experience">Internships</a><a href="#cases">Projects</a><a href="#leadership">Positions</a><a href="#awards">Achievements</a><button class="thm" type="button" aria-label="Switch theme"></button><a class="btn dark" href="#contact">Contact</a></nav></div></header>
+<section class="band" style="padding-bottom:12px">
+  <div class="wrap hero">
+    <div>
+      <span class="tag rv in-load"><i></i>Built for Kuku's AI Lab</span>
+      <h1 class="rv in-load" style="--d:.08s">I find what slows a team down, <span class="hl">then build the fix</span></h1>
+      <p class="lede rv in-load" style="--d:.16s">Final-year B.Tech, Production &amp; Industrial Engineering, IIT Roorkee (2027). Machine learning, analytics and data pipelines, judged by whether people use them.</p>
+      <div class="feat">
+        <a class="box rv in-load" style="--d:.24s" href="#experience"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13"/><path d="M8 7V4h8v3M3 12h18"/></svg></span><span><b>2 internships</b><span>Product ML and research ML on HPC</span></span></a>
+        <a class="box rv in-load" style="--d:.3s" href="#cases"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg></span><span><b>5 projects, 6 live demos</b><span>Open any demo and play with the model</span></span></a>
+        <a class="box rv in-load" style="--d:.36s" href="#leadership"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg></span><span><b>Led teams outside tech</b><span>Marketing Head and Events Head</span></span></a>
+      </div>
+    </div>
+    <div class="box ledger rv in-load" style="--d:.2s">
+      <h3>Results <small>click to jump</small></h3>
+      <ul id="ledger"></ul>
+      <p class="kuku"><b>Made for this interview.</b> I built this page and its demos with AI tools, the way I'd build quick tools for Kuku's teams.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.cards{display:grid;gap:22px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,13em);gap:18px 24px;padding:22px;align-items:start;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--sh)}
+.card:hover .ico{transform:rotate(-10deg) scale(1.12);background:var(--hl)}
+.card .ico{cursor:default}
+.card h3{font-size:clamp(24px,2.8vw,34px)}
+.card .org{font-size:13px;color:var(--mute);margin-top:6px}
+.card .prob{margin:14px 0 0;font-size:15px;max-width:62ch}
+.card .prob b{display:inline-block;font:900 12px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);padding:2px 8px;margin-right:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chips span{font-size:12px;border:2px solid var(--ink);padding:2px 8px;background:var(--bg)}
+.res{text-align:right}
+.res .n{display:inline-block;font:900 clamp(30px,3.4vw,44px)/1 Archivo,sans-serif;background:var(--hl);color:#111;padding:6px 10px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);white-space:nowrap}
+.res small{display:block;font-size:12px;color:var(--mute);margin-top:10px}
+.acts{grid-column:2/4;display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:860px){.card{grid-template-columns:auto minmax(0,1fr)}.res{grid-column:1/-1;text-align:left;order:-1}.acts{grid-column:1/-1}}
+@media(max-width:480px){.card{grid-template-columns:minmax(0,1fr)}.card .ico{display:none}}
+</style>
+<section class="band" id="experience">
+  <div class="wrap">
+    <div class="sec rv"><h2>01 · <span class="hl">Internships</span></h2><p>One in product ML, one in research ML on an HPC cluster.</p></div>
+    <div class="cards" id="expList"></div>
+  </div>
+</section>
+<section class="band" id="cases">
+  <div class="wrap">
+    <div class="sec rv"><h2>02 · <span class="hl">Projects</span></h2><p>The problem each one solved. Open a live demo to see how I solved it, and play with the model.</p></div>
+    <div class="cards" id="caseList"></div>
+  </div>
+</section>
+
+<style>
+.pos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.pos article{padding:22px;transition:transform .15s,box-shadow .15s}
+.pos article:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--sh)}
+.pos article:hover .ico{transform:rotate(10deg) scale(1.1);background:var(--hl)}
+.pos .hd{display:flex;gap:16px;align-items:center}
+.pos h3{font-size:24px}
+.pos .org{font-size:13px;color:var(--mute);margin-top:4px}
+.pos ul{margin:14px 0 0;padding-left:18px;font-size:14px}
+.pos li{margin-bottom:5px}
+.aw{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+.aw div{display:flex;gap:14px;align-items:center;padding:14px;transition:transform .15s,box-shadow .15s}
+.aw div:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--sh)}
+.aw div:hover .ico{transform:rotate(-14deg) scale(1.1);background:var(--hl)}
+.aw .ico{width:44px;height:44px}.aw .ico svg{width:22px;height:22px}
+.aw b{display:block;font:800 14px Archivo,sans-serif;text-transform:uppercase}
+.aw span{font-size:12px;color:var(--mute)}
+@media(max-width:760px){.pos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="leadership">
+  <div class="wrap">
+    <div class="sec rv"><h2>03 · Positions of <span class="hl">responsibility</span></h2><p>Getting non-technical people to adopt something is half the job. This is where I practised it.</p></div>
+    <div class="pos">
+      <article class="box rv"><div class="hd"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg></span><div><h3>Marketing Head</h3><div class="org">Social Summit, IIT Roorkee · Nov 2025 to Feb 2026</div></div></div><ul>
+        <li>Led marketing, branding and outreach to drive event visibility and participant engagement.</li>
+        <li>Ran digital and on-campus campaigns and coordinated execution across teams.</li>
+        <li>Handled external outreach and sponsorship communication with partner organisations.</li>
+        <li>Owned promotion end to end, from campaign planning to on-ground execution.</li></ul></article>
+      <article class="box rv" style="--d:.08s"><div class="hd"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 21l9-9M14 12l3-8 3 3-8 3"/><circle cx="18" cy="18" r="2.5"/></svg></span><div><h3>Events Head</h3><div class="org">Sangram annual sports fest, IIT Roorkee · Sep 2025</div></div></div><ul>
+        <li>Planned and ran the Tennis Ball Cricket Tournament, one of Sangram's flagship events.</li>
+        <li>Coordinated committee members, referees and volunteers for smooth scheduling.</li>
+        <li>Managed registrations, fixtures, rules enforcement and on-ground logistics.</li>
+        <li>Kept timelines, fair play and participant safety on track throughout.</li></ul></article>
+    </div>
+  </div>
+</section>
+<section class="band" id="awards">
+  <div class="wrap">
+    <div class="sec rv"><h2>04 · <span class="hl">Achievements</span></h2></div>
+    <div class="aw">
+      <div class="box rv"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 15.6 7 18.2l1-5.5-4-3.9 5.5-.8z"/></svg></span><span><b>National Finalist</b><span>Strategy Storm, IIT Guwahati</span></span></div>
+      <div class="box rv" style="--d:.05s"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 12h12M3 9v6M21 9v6M6 7v10M18 7v10"/></svg></span><span><b>Gold, Weightlifting</b><span>Intra-Bhawan Championship</span></span></div>
+      <div class="box rv" style="--d:.1s"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg></span><span><b>1st Runner Up, Football</b><span>Mecholympia</span></span></div>
+      <div class="box rv" style="--d:.15s"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg></span><span><b>Bronze, Football</b><span>Inter-Bhawan Championship</span></span></div>
+      <div class="box rv" style="--d:.2s"><span class="ico"><svg viewBox="0 0 24 24"><path d="M2 12h20M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></span><span><b>1st Runner Up, Tug of War</b><span>Mecholympia</span></span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot .box{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;padding:24px;background:var(--ink);color:var(--bg)}
+.foot h2{font-size:clamp(26px,3.4vw,42px)}
+.foot p{margin:8px 0 0}
+.foot a.mail{color:var(--hl)}
+.foot .btn{background:var(--hl);color:#111;border-color:var(--bg);box-shadow:4px 4px 0 var(--cy)}
+</style>
+<footer class="band foot" id="contact">
+  <div class="wrap"><div class="box"><div><h2>Let's build something people use</h2><p><a class="mail" href="mailto:sahil_k@me.iitr.ac.in">sahil_k@me.iitr.ac.in</a></p></div><a class="btn" href="mailto:sahil_k@me.iitr.ac.in">Email me <span>→</span></a></div></div>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const projects=[
+{id:'eta',demo:'/eta/',name:'Delivery ETAs with graph intelligence',org:'Consulting & Analytics Club, IIT Guwahati · May to Jun 2026',big:'₹1.7 Cr',note:'projected annual savings',led:'projected yearly savings from 75 re-routed corridors',
+prob:'Delivery ETAs on a large logistics network were unreliable, and nobody could say which corridors were causing the delays.',
+built:['Turned 144,867 shipment segments into a NetworkX graph of 1,657 hubs and 2,783 corridors.','Added Node2Vec hub embeddings as features to a CatBoost ETA model.','Built a volume-vs-delay matrix to flag corridors for full-truck-load.'],
+res:['Within-15% ETA accuracy rose from 61.2% to 67.1% on test data.','75 Carting corridors flagged for FTL, projecting ₹1.7 Cr a year.','The biggest saving came from the simple matrix, not the model.'],
+now:'An agent that explains each flagged corridor to the ops team in plain language and drafts the FTL switch proposal, so the analysis becomes a decision faster.',
+tags:['Python','NetworkX','Node2Vec','CatBoost']},
+{id:'inv',demo:'/inventory/',code:'https://github.com/sahilkumariitr/Inventory-inefficiency-SQL',name:'Fixing inventory inefficiency with SQL',org:'Consulting & Analytics Club, IIT Guwahati · Jun 2025',big:'+20.5%',note:'sales lift from holiday promotions, while discounts did nothing',led:'sales lift from promotions found in 109,500 stock records',
+prob:'A retailer had stock in the wrong places: stockouts on some SKUs and overstock on others, with no single view of either.',
+built:['Designed a relational data model for SKU, store and stock data.','Wrote optimised SQL for turnover, stock levels and reorder points.','Built a Power BI dashboard for store and category managers.'],
+res:['Identified recurring stockout and overstock trends across 5,000+ SKUs.','Gave managers one dashboard to make reorder decisions from.'],
+now:'A natural-language-to-SQL assistant so a store manager can ask which SKUs will stock out next week and get the answer with the query it ran.',
+tags:['SQL','Data modelling','Power BI']},
+{id:'ocr',demo:'/crnn/',name:'Reading distorted text with a CRNN',org:'Corporate Interactions Group · May to Jun 2026',big:'98.95%',note:'exact-match on 2,000 held-out images',led:'exact-match on heavily distorted text images',
+prob:'Codes hidden in images distorted by noise, blobs, blur and warping, where off-the-shelf OCR fails, and no pretrained models were allowed.',
+built:['Built a PyTorch CRNN from scratch: ResNet-style CNN, BiLSTM and CTC loss.','Trained on 18,000 labelled images with noise, blur, elastic and rotation augmentation in Albumentations.','Wrote a custom CTC beam search decoder.'],
+res:['0.19% character error rate.','98.95% exact match on 2,000 held-out images: 21 mistakes, mostly 6 read as G.'],
+now:'Benchmark a vision LLM on the same 2,000 images first. If it is close enough, ship that and keep the CRNN only where cost or latency demands it.',
+tags:['PyTorch','CNN','BiLSTM','CTC','Albumentations']},
+{id:'ev',demo:'/ev/',name:'Dynamic tariffs for EV charging',org:'SOCBIZ · May to Jun 2026',big:'+45.2%',note:'revenue vs flat pricing, in simulation',led:'simulated revenue gain over flat pricing',
+prob:'EV charging networks charge a flat price, so stations jam at peak hours and sit idle the rest of the day.',
+built:['Cleaned and merged 2.1M+ UrbanEV charging records and engineered time-based features.','Gradient Boosting demand model and a Random Forest congestion classifier.','A risk-based dynamic tariff engine driven by both models.'],
+res:['Demand model R² of 0.77.','Simulation showed a 45.2% revenue gain over flat pricing.'],
+now:'A monitoring agent that watches live demand, adjusts tariffs within set guardrails, and writes a daily note to the operator explaining every price change.',
+tags:['pandas','Gradient Boosting','Random Forest','Simulation']},
+{id:'fl',code:'https://github.com/sahilkumariitr/Optimizing-Air-Travel',demo:'/flights/',name:'Predicting flight delays',org:'SOCBIZ open project, IIT Roorkee · Jun 2025',big:'0.97',note:'correlation of late-aircraft delay with total delay, the biggest lever',led:'late aircraft found as the biggest delay driver',
+prob:'Flight delays hurt passengers and airline costs, and the data only says a flight was late, not which delays the airline could have prevented.',
+built:['Ran EDA on 178,747 US airline records (2015 to 2023): seasons, carriers, airports and delay causes.','Built cyclical month features and used SMOTE for the 5:95 class imbalance.','Compared Logistic Regression, Random Forest and XGBoost, plus two regressors, and designed an OAI metric weighting controllable delays.'],
+res:['Random Forest: ROC-AUC 0.984 for delay or not, R² 0.947 for delay minutes.','Late aircraft (0.97 correlation) and carrier delays are the main levers; July and December need schedule buffers.'],
+now:'Let an LLM write the first-pass EDA summary from the charts, then spend my time checking it, and use it to turn OAI results into plain-language reports for ops teams.',
+tags:['Python','EDA','scikit-learn','XGBoost','SMOTE']}
+];
+const exp=[
+{id:'rec',demo:'/recommender/',name:'Machine Learning Intern',org:'Technocolabs Softwares Inc. · May to Jul 2025',big:'RecSys',note:'AI product recommendations',
+prob:'An e-commerce platform needed to show each user the products they are most likely to buy, based on their behaviour.',
+built:['Collected and preprocessed user data.','Built and tuned collaborative filtering and neural network models.','Ran EDA to find what drives purchases.'],
+res:['Delivered a working product recommendation system.','EDA insights improved product targeting and informed cross-team decisions.'],
+now:'Add LLM-written reasons to each recommendation, then A/B test whether the reasons lift clicks.',
+tags:['Collaborative filtering','Neural networks','EDA']},
+{id:'wx',name:'Data Science Intern',org:'Weather and Climate Research Laboratory, IIT Roorkee · May to Jul 2026',big:'4 models',note:'AI weather models evaluated',
+prob:'The lab needed to know which AI weather model to trust, and the models would not run reliably on its HPC setup.',
+built:['Ran GraphCast, Pangu-Weather, Aurora and FuXi on Linux/HPC.','Fixed CUDA, GPU and Python dependency issues across environments.','Automated inference and data pipelines with Python, Bash and Docker.'],
+res:['Evaluated all four models against operational and reanalysis datasets.','Turned manual inference into a repeatable pipeline.'],
+now:'This is the core AI Lab skill: choose a model by testing it on your own data, then make it run reliably for the team.',
+tags:['GraphCast','Pangu-Weather','Aurora','FuXi','HPC','Docker']}
+];
+const ICON={eta:'<circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="17" cy="18" r="2"/><path d="M7 17l8-9M7.5 18h7.5M18 15.5l.8-7"/>',
+inv:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>',
+ocr:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>',
+ev:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+fl:'<path d="M2.5 13.5l19-8-6 15-3.5-5.5z"/><path d="M12 15l-4 4"/>',
+rec:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6.5"/>',
+wx:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>'};
+document.getElementById('ledger').innerHTML=projects.map(p=>`<li><a href="#${p.id}"><b>${esc(p.big)}</b><span>${esc(p.name)}</span><em>→</em></a></li>`).join('');
+const card=(p,i)=>`<article class="card box rv" id="${p.id}" style="--d:${(i*.05).toFixed(2)}s"><span class="ico"><svg viewBox="0 0 24 24">${ICON[p.id]||''}</svg></span><div><h3>${esc(p.name)}</h3><div class="org">${esc(p.org)}</div><p class="prob"><b>Problem</b>${esc(p.prob)}</p><div class="chips">${p.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div><div class="res"><span class="n">${esc(p.big)}</span><small>${esc(p.note)}</small></div>${p.demo||p.code?`<div class="acts">${p.demo?`<a class="btn pri" href="${p.demo}">Live demo <span aria-hidden="true">↗</span></a>`:''}${p.code?`<a class="btn dark" href="${p.code}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>`:''}</div>`:''}</article>`;
+document.getElementById('caseList').innerHTML=projects.map(card).join('');
+document.getElementById('expList').innerHTML=exp.map(card).join('');
+const all=[...document.querySelectorAll('.rv')];
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.in-load').forEach(e=>e.classList.add('in'))));
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px',threshold:.05});
+  all.filter(e=>!e.classList.contains('in-load')).forEach(e=>io.observe(e));
+  const links=[...document.querySelectorAll('.top nav a:not(.btn)')];
+  const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+  ['experience','cases','leadership','awards'].forEach(id=>spy.observe(document.getElementById(id)));
+}else all.forEach(e=>e.classList.add('in'));
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.querySelector(a.getAttribute('href'));if(t){t.classList.add('in');t.querySelectorAll('.rv').forEach(x=>x.classList.add('in'))}}));
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>

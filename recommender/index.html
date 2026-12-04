@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Recommender Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a live ML demo opened from a portfolio during an interview
+   IDEA a shop's "recommended for you" shelf, with the model's reasoning printed on each tag
+   PICTURE the live shelf of five recommendations, scores drawn as bars, changing as ratings change
+   COLOUR white, ink #101216, vermilion #e63b10 for scores; night #0f0c0b (matches the portfolio)
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: shopper's ratings left, shelf right; phone: controls, shelf, ratings */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0b);--ink:light-dark(#101216,#f1ede9);--mute:light-dark(#5b6068,#a69f99);--rule:light-dark(#dcdde0,#2c2724);--soft:light-dark(#f5f5f4,#181413);--acc:light-dark(#e63b10,#ff6a40);--ok:light-dark(#0b7a50,#3fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1.03;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.star{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:28px;border-top:2px solid var(--ink)}
+.star div{padding:14px 0 0}
+.star b{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Archivo,"Arial Narrow",sans-serif;color:var(--acc);margin-bottom:6px}
+.star b span{font:600 13px "JetBrains Mono",sans-serif;color:var(--mute)}
+.star p{margin:0;font-size:15px;line-height:1.5}
+@media(max-width:860px){.star{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}}
+@media(max-width:520px){.star{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="brutal">
+/* Theme layer: grid-paper notebook, thick-ruled cards, highlighter, matching the portfolio */
+:root{--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--rule:light-dark(#cfc9bb,#3a372e);--soft:light-dark(#efece3,#26241e);--acc:light-dark(#d7381f,#ff6a4d);--ok:light-dark(#1f8a4c,#4fd38a);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3)}
+body{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:14px;background-color:var(--bg)!important;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em}
+.num,.fig-num{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important}
+section.band,header.band{background:transparent!important;border:0!important}
+.band>.wrap{background:var(--panel);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:clamp(20px,3vw,40px)}
+.head h1{font-size:clamp(34px,4.6vw,60px)!important}
+.head h1::before{content:"● Live demo";display:table;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 10px;margin-bottom:18px}
+.sec{border-bottom:3px solid var(--ink)!important}
+.sec h2{display:inline-block;background:var(--hl);color:#111;padding:2px 10px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh)}
+.star b,.kpis{color:inherit}
+.star b{background:var(--hl);color:#111!important;border:2px solid var(--ink);padding:3px 8px;display:inline-flex!important}
+.star b span{color:#111!important}
+.kpis{border-top:3px solid var(--ink)!important}
+input[type=range]{accent-color:var(--pe)!important}
+.btn,.links a,.demo-btn,.reset,.send{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)!important;font-family:Archivo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.03em;transition:transform .12s,box-shadow .12s!important}
+.btn:hover,.links a:hover,.reset:hover,.send:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)!important}
+.btn:active,.links a:active,.reset:active,.send:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)!important}
+.btn.pri,.links a.pri,.links a:first-child{background:var(--pe)!important;color:#fff!important}
+.seg{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)}
+.seg button{font-family:Archivo,sans-serif!important;font-weight:800;text-transform:uppercase;font-size:13px!important}
+.seg button+button{border-left:3px solid var(--ink)!important}
+.seg button[aria-pressed=true]{background:var(--hl)!important;color:#111!important}
+.presets button,.filters button,.days button,.mgrid button,.qs button,#efil button,#cpre button{border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);transition:transform .1s,box-shadow .1s}
+.presets button:hover,.filters button:hover,.days button:hover,.mgrid button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.presets button[aria-pressed=true],.filters button[aria-pressed=true],.days button[aria-pressed=true],.mgrid button[aria-pressed=true]{background:var(--hl)!important;color:#111!important;border-color:var(--ink)!important}
+select{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);font-family:"JetBrains Mono",monospace!important}
+.pout,.fout,.vs>div,.stage,.board,.q,.ag .dot,.adet,.story,.rec,.res,.formula,.agcard{border-radius:0!important}
+.pout,.fout,.vs>div{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.q{border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s}
+.q:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true]{background:var(--hl)!important;color:#111!important;box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true] .d{color:#333!important}
+.ag .dot{border-radius:0!important;border:3px solid var(--ink)!important;background:var(--cy);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+.ag:hover .dot{transform:rotate(-10deg) scale(1.08)}
+.ag[aria-pressed=true] .dot{background:var(--hl)!important;color:#111!important}
+.fr{border:2px solid var(--ink)!important;border-radius:0!important}
+.fr.keep{background:var(--hl)!important;color:#111!important}
+.mb i{border:2px solid var(--ink);border-bottom:0}
+.mb[aria-pressed=true] i{background:var(--hl)!important}
+.board{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.stage{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.tbar{position:sticky;top:12px;z-index:20;margin:12px max(4vw,16px) 0}
+.tbar .in{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 18px;background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.tbar b{font:900 17px Archivo,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar a{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);border:3px solid var(--ink);padding:7px 12px;text-decoration:none;box-shadow:3px 3px 0 var(--cy);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.tbar a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cy)}
+.tbar a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--cy)}
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:3px}
+.board .price{white-space:normal!important}
+.board .price small{display:block;margin:8px 0 0!important}
+@media(max-width:700px){.mt,.tbl table,.etab{display:block;overflow-x:auto}}
+@media(max-width:600px){.hero-acc .num{font-size:38px!important}.hero-acc{gap:6px 12px!important}.kpis{grid-template-columns:minmax(0,1fr)!important}.kpis div{border-right:0!important;margin-right:0!important;border-bottom:1px solid var(--rule)}.band>.wrap{padding:16px}.band{padding-left:12px!important;padding-right:12px!important}.tbar{margin:8px 12px 0}.tbar b{font-size:14px}}
+</style>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<div class="tbar"><div class="in"><b>Sahil Kumar · Product recommender</b><span style="display:flex;gap:10px;align-items:center"><button class="thm" type="button" aria-label="Switch theme"></button><a href="/">← Portfolio</a></span></div></div>
+
+<style>
+.head .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.head h1{font-size:clamp(34px,4.4vw,52px)}
+.head p{margin:8px 0 0;color:var(--mute);max-width:62ch}
+.head .back{font-size:15px;color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:4px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<section class="band head" style="padding-bottom:0">
+  <div class="wrap">
+    <div>
+      <h1>Product recommender, running live</h1>
+      <p>Pick a shopper, change their ratings, and watch the recommendations update. Switch between three models and compare how well each one predicts.</p>
+      <p class="note">A rebuild of my Technocolabs internship recommender, made for this portfolio. It uses sample data: 30 products and 48 shoppers.</p>
+      <div class="star" aria-label="Project summary in STAR format"><div><b>S<span>Situation</span></b><p>An e-commerce platform wanted to show each user products they are likely to buy, based on their behaviour.</p></div><div><b>T<span>Task</span></b><p>Build a product recommendation system during my ML internship at Technocolabs.</p></div><div><b>A<span>Action</span></b><p>Preprocessed user data, built collaborative filtering and neural network models, and ran EDA. Rebuilt here with three models on sample data.</p></div><div><b>R<span>Result</span></b><p>Delivered a working recommender that improved product targeting. Here, item-based CF finds the hidden favourite 88% of the time.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:28px 48px;align-items:start}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-bottom:18px}
+.ctl label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select{font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);min-height:44px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;font-size:15px}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;font-size:15px}
+.btn:hover,.seg button:hover{border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.panel h2{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.panel h2 small{font:500 14px "JetBrains Mono",sans-serif;color:var(--mute)}
+.taste{font-size:14px;color:var(--mute);margin:10px 0 4px}
+.rated{list-style:none;margin:0;padding:0}
+.rated li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.rated .nm{font-weight:500;font-size:15px}
+.rated .cat{display:block;font-size:13px;color:var(--mute)}
+.stars{display:flex}
+.stars button{border:0;background:none;padding:0 2px;width:28px;height:36px;cursor:pointer;font-size:21px;line-height:1;color:var(--rule)}
+.stars button.on{color:var(--acc)}
+.shelf{list-style:none;margin:0;padding:0}
+.shelf li{display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--rule);animation:pop .45s ease both}
+.shelf li:nth-child(2){animation-delay:.05s}.shelf li:nth-child(3){animation-delay:.1s}.shelf li:nth-child(4){animation-delay:.15s}.shelf li:nth-child(5){animation-delay:.2s}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.shelf .rk{font:800 30px/1 Archivo,sans-serif;color:var(--mute)}
+.shelf h3{font-size:24px}
+.shelf .cat{font-size:13px;color:var(--mute)}
+.why{font-size:14px;margin-top:6px}
+.meter{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.meter i{display:block;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--acc);transition:width .5s ease}
+.meter span{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fb{display:flex;gap:6px;align-self:start}
+.fb button{border:1px solid var(--rule);background:var(--bg);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer;font-size:14px}
+.fb button:hover{border-color:var(--ink)}
+.empty{color:var(--mute);padding:16px 0}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.app .shelfp{order:-1}}
+@media(max-width:480px){.shelf li{grid-template-columns:minmax(0,1fr) auto}.shelf .rk{display:none}.meter{grid-column:1/3}}
+</style>
+<section class="band" style="padding-top:24px">
+  <div class="wrap">
+    <div class="ctl">
+      <label for="who">Shopper<select id="who"></select></label>
+      <div><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Model</div>
+        <div class="seg" role="group" aria-label="Model">
+          <button type="button" data-m="item" aria-pressed="true">Item-based CF</button><button type="button" data-m="mf" aria-pressed="false">Matrix factorisation</button><button type="button" data-m="pop" aria-pressed="false">Popularity</button>
+        </div></div>
+      <button class="btn" type="button" id="reset">Reset ratings</button>
+    </div>
+    <div class="app">
+      <div class="panel">
+        <h2>Their ratings <small id="rc"></small></h2>
+        <p class="taste" id="taste"></p>
+        <ul class="rated" id="rated"></ul>
+      </div>
+      <div class="panel shelfp">
+        <h2>Recommended for them <small id="mname"></small></h2>
+        <ul class="shelf" id="shelf"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.eval{background:var(--soft);border-top:1px solid var(--rule)}
+.eval .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px 56px}
+.eval h2{font-size:clamp(28px,3vw,38px)}
+.eval p{margin:12px 0 0;color:var(--mute);max-width:58ch}
+.bars{display:grid;gap:14px;align-content:start}
+.bars div{display:grid;grid-template-columns:11em minmax(0,1fr) 4.5ch;gap:12px;align-items:center;font-size:15px}
+.bars i{display:block;height:22px;background:var(--bg);border:1px solid var(--rule)}
+.bars i b{display:block;height:100%;background:var(--ink);transition:width .8s ease}
+.bars .best b{background:var(--acc)}
+.bars span{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:8px}
+.how div{border-top:2px solid var(--ink);padding-top:12px}
+.how h3{font-size:22px}
+.how p{font-size:15px;margin:8px 0 0;color:var(--ink)}
+@media(max-width:860px){.eval .wrap,.how{grid-template-columns:minmax(0,1fr)}.how div{margin-bottom:20px}.bars div{grid-template-columns:8.5em minmax(0,1fr) 4.5ch}}
+</style>
+<section class="band eval">
+  <div class="wrap">
+    <div>
+      <h2 id="evh">Which model predicts best?</h2>
+      <p>Leave-one-out test: for every shopper, hide their highest-rated product, recommend five from the rest, and count how often the hidden product makes the list. That is hit rate at 5.</p>
+    </div>
+    <div class="bars" id="bars" aria-live="polite"></div>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap">
+    <div class="how">
+      <div><h3>Item-based CF</h3><p>Two products are similar if the same shoppers rate them the same way (adjusted cosine). A shopper's score for a new product is a weighted average of their ratings on its most similar products. Easy to explain: "because you liked X".</p></div>
+      <div><h3>Matrix factorisation</h3><p>Learns six hidden taste factors for every shopper and product with SGD, plus rating biases. It is the simplest neural-style model: it captures patterns that no single similar item shows.</p></div>
+      <div><h3>Popularity</h3><p>The baseline: best-rated products overall, with damping so items with few ratings don't win on luck. Any real model has to beat this, or it isn't worth shipping.</p></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const CATS=['Electronics','Books','Fitness','Kitchen','Fashion'];
+const NAMES=[['Wireless earbuds','Smartwatch','Bluetooth speaker','Power bank','Mechanical keyboard','USB-C hub'],['Productivity book','Thriller novel','Cookbook','Data science book','Biography','Comic anthology'],['Yoga mat','Dumbbell set','Resistance bands','Running shoes','Protein shaker','Skipping rope'],['Air fryer','Coffee grinder',"Chef's knife",'Non-stick pan','Spice rack','French press'],['Denim jacket','Sneakers','Backpack','Sunglasses','Analog watch','Hoodie']];
+const items=[];NAMES.forEach((g,c)=>g.forEach(n=>items.push({n,c})));
+const NI=items.length,NU=48,K=6;
+const base=[];
+for(let u=0;u<NU;u++){
+  const a=Math.floor(rnd()*5);let b=Math.floor(rnd()*4);if(b>=a)b++;
+  const aff=CATS.map((_,c)=>c===a?1:c===b?.65:rnd()*.15);
+  const r={};let tries=0;
+  while(Object.keys(r).length<10&&tries<200){tries++;const i=Math.floor(rnd()*NI);if(r[i])continue;const p=.25+aff[items[i].c]*.75;if(rnd()>p)continue;
+    const q=(i%6)/10;const v=Math.round(1.6+aff[items[i].c]*2.9+q*.6+(rnd()-.5)*1.4);r[i]=Math.max(1,Math.min(5,v));}
+  base.push({name:'Shopper '+String(u+1).padStart(2,'0'),fav:[a,b],r});
+}
+let R=base.map(u=>({...u.r}));
+let cur=0,model='item';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const meanOf=r=>{const v=Object.values(r);return v.length?v.reduce((a,b)=>a+b,0)/v.length:3};
+
+function itemSims(RR){
+  const mu=RR.map(meanOf);const S=[];
+  for(let i=0;i<NI;i++){S.push(new Float64Array(NI))}
+  for(let i=0;i<NI;i++)for(let j=i+1;j<NI;j++){let d=0,a=0,b=0,n=0;
+    for(let u=0;u<NU;u++){const x=RR[u][i],y=RR[u][j];if(x&&y){const p=x-mu[u],q=y-mu[u];d+=p*q;a+=p*p;b+=q*q;n++}}
+    const s=n>=2&&a&&b?d/Math.sqrt(a*b)*Math.min(1,n/4):0;S[i][j]=S[j][i]=s}
+  return{S,mu};
+}
+function recItem(RR,u,ctx){
+  const {S,mu}=ctx;const r=RR[u];const rated=Object.keys(r).map(Number);const out=[];
+  for(let i=0;i<NI;i++){if(r[i])continue;let num=0,den=0,best=-1,bv=0;
+    for(const j of rated){const s=S[i][j];if(s<=0)continue;num+=s*(r[j]-mu[u]);den+=s;const c=s*r[j];if(c>bv){bv=c;best=j}}
+    if(den===0)continue;out.push({i,score:mu[u]+num/den,why:best>=0?'Because they rated '+items[best].n+' '+r[best]+'★':''})}
+  return out.sort((a,b)=>b.score-a.score).slice(0,5);
+}
+function trainMF(RR){
+  let s=5;const rr=()=>(s=s*16807%2147483647)/2147483647;
+  const P=[],Q=[],bu=new Float64Array(NU),bi=new Float64Array(NI);
+  for(let u=0;u<NU;u++)P.push(Array.from({length:K},()=>(rr()-.5)*.2));
+  for(let i=0;i<NI;i++)Q.push(Array.from({length:K},()=>(rr()-.5)*.2));
+  const T=[];RR.forEach((r,u)=>Object.entries(r).forEach(([i,v])=>T.push([u,+i,v])));
+  const mu=T.reduce((a,t)=>a+t[2],0)/T.length;const lr=.03,reg=.06;
+  for(let e=0;e<70;e++){for(let t=T.length-1;t>0;t--){const k=Math.floor(rr()*(t+1));[T[t],T[k]]=[T[k],T[t]]}
+    for(const [u,i,v] of T){let p=mu+bu[u]+bi[i];for(let f=0;f<K;f++)p+=P[u][f]*Q[i][f];const err=v-p;
+      bu[u]+=lr*(err-reg*bu[u]);bi[i]+=lr*(err-reg*bi[i]);
+      for(let f=0;f<K;f++){const pu=P[u][f],qi=Q[i][f];P[u][f]+=lr*(err*qi-reg*pu);Q[i][f]+=lr*(err*pu-reg*qi)}}}
+  return{P,Q,bu,bi,mu};
+}
+const cosQ=(a,b)=>{let d=0,x=0,y=0;for(let f=0;f<K;f++){d+=a[f]*b[f];x+=a[f]*a[f];y+=b[f]*b[f]}return x&&y?d/Math.sqrt(x*y):0};
+function recMF(RR,u,m){
+  const r=RR[u];const liked=Object.keys(r).map(Number).filter(j=>r[j]>=4);const out=[];
+  for(let i=0;i<NI;i++){if(r[i])continue;let p=m.mu+m.bu[u]+m.bi[i];for(let f=0;f<K;f++)p+=m.P[u][f]*m.Q[i][f];
+    let best=-1,bs=-2;for(const j of liked){const c=cosQ(m.Q[i],m.Q[j]);if(c>bs){bs=c;best=j}}
+    out.push({i,score:p,why:best>=0?'Learned taste factors close to '+items[best].n:'Fits their learned taste profile'})}
+  return out.sort((a,b)=>b.score-a.score).slice(0,5);
+}
+function popCtx(RR){const sum=new Float64Array(NI),n=new Float64Array(NI);let tot=0,cnt=0;
+  RR.forEach(r=>Object.entries(r).forEach(([i,v])=>{sum[i]+=v;n[i]++;tot+=v;cnt++}));const g=tot/cnt;
+  return Array.from({length:NI},(_,i)=>({s:(sum[i]+5*g)/(n[i]+5),n:n[i]}))}
+function recPop(RR,u,ctx){const r=RR[u];return ctx.map((c,i)=>({i,score:c.s,why:'Rated by '+c.n+' shoppers overall'})).filter(x=>!r[x.i]).sort((a,b)=>b.score-a.score).slice(0,5)}
+
+function recommend(RR,u){
+  if(model==='item')return recItem(RR,u,itemSims(RR));
+  if(model==='mf')return recMF(RR,u,trainMF(RR));
+  return recPop(RR,u,popCtx(RR));
+}
+const MN={item:'Item-based CF',mf:'Matrix factorisation',pop:'Popularity'};
+
+const $=id=>document.getElementById(id);
+$('who').innerHTML=base.map((u,i)=>`<option value="${i}">${esc(u.name)} · likes ${esc(CATS[u.fav[0]])}</option>`).join('');
+function stars(i,v){return `<div class="stars" role="group" aria-label="Rating for ${esc(items[i].n)}">${[1,2,3,4,5].map(s=>`<button type="button" data-i="${i}" data-s="${s}" class="${s<=v?'on':''}" aria-label="${s} star${s>1?'s':''}">★</button>`).join('')}</div>`}
+function render(){
+  const r=R[cur];const ids=Object.keys(r).map(Number).sort((a,b)=>r[b]-r[a]||a-b);
+  $('rc').textContent=ids.length+' products';
+  $('taste').textContent='Mostly buys '+CATS[base[cur].fav[0]]+', then '+CATS[base[cur].fav[1]]+'.';
+  $('rated').innerHTML=ids.map(i=>`<li><span class="nm">${esc(items[i].n)}<span class="cat">${esc(CATS[items[i].c])}</span></span>${stars(i,r[i])}</li>`).join('');
+  $('mname').textContent=MN[model];
+  const recs=recommend(R,cur);
+  $('shelf').innerHTML=recs.length?recs.map((x,k)=>{const pct=Math.max(4,Math.min(100,(x.score-1)/4*100));
+    return `<li><span class="rk">${k+1}</span><div><h3>${esc(items[x.i].n)}</h3><div class="cat">${esc(CATS[items[x.i].c])}</div><div class="why">${esc(x.why)}</div></div><div class="fb"><button type="button" data-like="${x.i}" aria-label="Liked ${esc(items[x.i].n)}">Liked it</button><button type="button" data-nope="${x.i}" aria-label="Not for me: ${esc(items[x.i].n)}">Not for me</button></div><div class="meter"><i><b style="width:${pct.toFixed(0)}%"></b></i><span>predicted ${Math.max(1,Math.min(5,x.score)).toFixed(2)}★</span></div></li>`}).join(''):'<li class="empty">Not enough similar ratings yet. Rate a few more products.</li>';
+}
+function evaluate(){
+  const res={};
+  for(const m of ['item','mf','pop']){let hit=0,n=0;
+    for(let u=0;u<NU;u++){const r=base[u].r;const ids=Object.keys(r).map(Number);if(ids.length<4)continue;
+      const top=ids.sort((a,b)=>r[b]-r[a]||a-b)[0];const RR=base.map(x=>({...x.r}));delete RR[u][top];
+      let recs;if(m==='item')recs=recItem(RR,u,itemSims(RR));else if(m==='mf')recs=recMF(RR,u,trainMF(RR));else recs=recPop(RR,u,popCtx(RR));
+      if(recs.some(x=>x.i===top))hit++;n++}
+    res[m]=hit/n}
+  let rnd5=0,c=0;base.forEach(u=>{const k=NI-Object.keys(u.r).length+1;rnd5+=Math.min(1,5/k);c++});res.rand=rnd5/c;
+  const rows=[['item','Item-based CF'],['mf','Matrix factorisation'],['pop','Popularity'],['rand','Random guess']];
+  const best=Math.max(res.item,res.mf,res.pop);
+  $('bars').innerHTML=rows.map(([k,l])=>`<div class="${res[k]===best?'best':''}"><span style="text-align:left;font-weight:500">${l}</span><i><b style="width:0%" data-w="${(res[k]*100).toFixed(0)}"></b></i><span>${(res[k]*100).toFixed(0)}%</span></div>`).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#bars b').forEach(b=>b.style.width=b.dataset.w+'%')));
+  const bk=rows.find(([k])=>res[k]===best);
+  $('evh').textContent=bk[1]+' predicts best, hitting '+(best*100).toFixed(0)+'%';
+}
+$('who').addEventListener('change',e=>{cur=+e.target.value;render()});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;model=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('rated').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;R[cur][+b.dataset.i]=+b.dataset.s;render()});
+$('shelf').addEventListener('click',e=>{const l=e.target.closest('button[data-like]'),n=e.target.closest('button[data-nope]');if(l)R[cur][+l.dataset.like]=5;else if(n)R[cur][+n.dataset.nope]=1;else return;render()});
+$('reset').addEventListener('click',()=>{R=base.map(u=>({...u.r}));render()});
+render();
+setTimeout(evaluate,30);
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>

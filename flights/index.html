@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Delay Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an airline operations desk you can play with in an interview
+   IDEA a departures board crossed with an ops planning sheet: pick a month, see why it runs late and what to do
+   PICTURE the 12-month delay strip you click, driving the cause breakdown and OAI beside it
+   COLOUR white, ink #101216, vermilion #e63b10 for delay; night #0f0c0b (matches the portfolio)
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: month strip full width, detail panel beneath in two columns; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0b);--ink:light-dark(#101216,#f1ede9);--mute:light-dark(#5b6068,#a69f99);--rule:light-dark(#dcdde0,#2c2724);--soft:light-dark(#f5f5f4,#181413);--acc:light-dark(#e63b10,#ff6a40);--ok:light-dark(#0b7a50,#3fd69b);--c1:light-dark(#e63b10,#ff6a40);--c2:light-dark(#f08a5d,#ff9b73);--c3:light-dark(#3b5bdb,#7c95ff);--c4:light-dark(#7aa2c9,#a9c3e6);--c5:light-dark(#b8bcc4,#5d5752)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1.03;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.num{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:28px}
+.sec h2{font-size:clamp(28px,3.4vw,42px)}
+.sec p{margin:0;color:var(--mute);max-width:58ch;font-size:15px}
+.soft{background:var(--soft);border-block:1px solid var(--rule)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.sl label{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:4px}
+.sl label b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl small{display:block;font-size:13px;color:var(--mute)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.approx{font-size:13px;color:var(--mute);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.star{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:28px;border-top:2px solid var(--ink)}
+.star div{padding:14px 0 0}
+.star b{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Archivo,"Arial Narrow",sans-serif;color:var(--acc);margin-bottom:6px}
+.star b span{font:600 13px "JetBrains Mono",sans-serif;color:var(--mute)}
+.star p{margin:0;font-size:15px;line-height:1.5}
+@media(max-width:860px){.star{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}}
+@media(max-width:520px){.star{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="brutal">
+/* Theme layer: grid-paper notebook, thick-ruled cards, highlighter, matching the portfolio */
+:root{--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--rule:light-dark(#cfc9bb,#3a372e);--soft:light-dark(#efece3,#26241e);--acc:light-dark(#d7381f,#ff6a4d);--ok:light-dark(#1f8a4c,#4fd38a);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3)}
+body{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:14px;background-color:var(--bg)!important;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em}
+.num,.fig-num{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important}
+section.band,header.band{background:transparent!important;border:0!important}
+.band>.wrap{background:var(--panel);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:clamp(20px,3vw,40px)}
+.head h1{font-size:clamp(34px,4.6vw,60px)!important}
+.head h1::before{content:"● Live demo";display:table;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 10px;margin-bottom:18px}
+.sec{border-bottom:3px solid var(--ink)!important}
+.sec h2{display:inline-block;background:var(--hl);color:#111;padding:2px 10px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh)}
+.star b,.kpis{color:inherit}
+.star b{background:var(--hl);color:#111!important;border:2px solid var(--ink);padding:3px 8px;display:inline-flex!important}
+.star b span{color:#111!important}
+.kpis{border-top:3px solid var(--ink)!important}
+input[type=range]{accent-color:var(--pe)!important}
+.btn,.links a,.demo-btn,.reset,.send{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)!important;font-family:Archivo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.03em;transition:transform .12s,box-shadow .12s!important}
+.btn:hover,.links a:hover,.reset:hover,.send:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)!important}
+.btn:active,.links a:active,.reset:active,.send:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)!important}
+.btn.pri,.links a.pri,.links a:first-child{background:var(--pe)!important;color:#fff!important}
+.seg{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)}
+.seg button{font-family:Archivo,sans-serif!important;font-weight:800;text-transform:uppercase;font-size:13px!important}
+.seg button+button{border-left:3px solid var(--ink)!important}
+.seg button[aria-pressed=true]{background:var(--hl)!important;color:#111!important}
+.presets button,.filters button,.days button,.mgrid button,.qs button,#efil button,#cpre button{border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);transition:transform .1s,box-shadow .1s}
+.presets button:hover,.filters button:hover,.days button:hover,.mgrid button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.presets button[aria-pressed=true],.filters button[aria-pressed=true],.days button[aria-pressed=true],.mgrid button[aria-pressed=true]{background:var(--hl)!important;color:#111!important;border-color:var(--ink)!important}
+select{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);font-family:"JetBrains Mono",monospace!important}
+.pout,.fout,.vs>div,.stage,.board,.q,.ag .dot,.adet,.story,.rec,.res,.formula,.agcard{border-radius:0!important}
+.pout,.fout,.vs>div{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.q{border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s}
+.q:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true]{background:var(--hl)!important;color:#111!important;box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true] .d{color:#333!important}
+.ag .dot{border-radius:0!important;border:3px solid var(--ink)!important;background:var(--cy);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+.ag:hover .dot{transform:rotate(-10deg) scale(1.08)}
+.ag[aria-pressed=true] .dot{background:var(--hl)!important;color:#111!important}
+.fr{border:2px solid var(--ink)!important;border-radius:0!important}
+.fr.keep{background:var(--hl)!important;color:#111!important}
+.mb i{border:2px solid var(--ink);border-bottom:0}
+.mb[aria-pressed=true] i{background:var(--hl)!important}
+.board{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.stage{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.tbar{position:sticky;top:12px;z-index:20;margin:12px max(4vw,16px) 0}
+.tbar .in{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 18px;background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.tbar b{font:900 17px Archivo,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar a{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);border:3px solid var(--ink);padding:7px 12px;text-decoration:none;box-shadow:3px 3px 0 var(--cy);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.tbar a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cy)}
+.tbar a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--cy)}
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:3px}
+.board .price{white-space:normal!important}
+.board .price small{display:block;margin:8px 0 0!important}
+@media(max-width:700px){.mt,.tbl table,.etab{display:block;overflow-x:auto}}
+@media(max-width:600px){.hero-acc .num{font-size:38px!important}.hero-acc{gap:6px 12px!important}.kpis{grid-template-columns:minmax(0,1fr)!important}.kpis div{border-right:0!important;margin-right:0!important;border-bottom:1px solid var(--rule)}.band>.wrap{padding:16px}.band{padding-left:12px!important;padding-right:12px!important}.tbar{margin:8px 12px 0}.tbar b{font-size:14px}}
+</style>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<div class="tbar"><div class="in"><b>Sahil Kumar · Flight delays</b><span style="display:flex;gap:10px;align-items:center"><button class="thm" type="button" aria-label="Switch theme"></button><a href="/">← Portfolio</a></span></div></div>
+
+<style>
+.head h1{font-size:clamp(36px,4.8vw,58px);max-width:20ch}
+.head .lede{color:var(--mute);margin:14px 0 0;max-width:66ch;font-size:17px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:8px;color:var(--bg);background:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;border-top:2px solid var(--ink)}
+.kpis div{padding:16px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
+.kpis div:last-child{border-right:0}
+.kpis .num{font-size:clamp(34px,4vw,54px)}
+.kpis .hl .num{color:var(--acc)}
+.kpis span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(2){border-right:0}.kpis div{padding-bottom:14px}}
+</style>
+<header class="band head">
+  <div class="wrap">
+    <h1>Optimising air travel: flight delay analysis and prediction</h1>
+    <p class="lede">My SOCBIZ open project on US airline on-time data from 2015 to 2023. Click through the months, re-weight what counts as a controllable delay, and compare the models, all from the results in my report.</p>
+    <div class="links"><a href="https://github.com/sahilkumariitr/Optimizing-Air-Travel" target="_blank" rel="noopener">Code on GitHub ↗</a><a href="https://drive.google.com/file/d/1jtwWAez9GsoqA_oxTD989UH8XaJHmYI6/view?usp=sharing" target="_blank" rel="noopener" style="background:none;color:var(--ink)">Project report (PDF) ↗</a></div>
+    <div class="star" aria-label="Project summary in STAR format">
+      <div><b>S<span>Situation</span></b><p>Flight delays hurt passengers and airline costs, and most delay data only says that a flight was late, not why.</p></div>
+      <div><b>T<span>Task</span></b><p>Find the root causes of delays, predict them, and separate the delays an airline can control from those it can't.</p></div>
+      <div><b>A<span>Action</span></b><p>EDA on 178,747 records, cyclical month features, SMOTE for the 5:95 imbalance, three classifiers and two regressors, plus a custom OAI metric.</p></div>
+      <div><b>R<span>Result</span></b><p>Random Forest scored ROC-AUC 0.984 and R² 0.947, later traced to feature leakage. The leak-free v2 in section 2 is honest at R² 0.18. Late aircraft and carrier delays are the levers.</p></div>
+    </div>
+    <div class="kpis">
+      <div><div class="num">178,747</div><span>carrier × airport × month records, 2015 to 2023</span></div>
+      <div><div class="num">0.984</div><span>ROC-AUC, Random Forest classifier (before the leakage fix)</span></div>
+      <div><div class="num">0.947</div><span>R², Random Forest regressor (before the leakage fix)</span></div>
+      <div class="hl"><div class="num">0.97</div><span>correlation of late-aircraft delay with total delay, the strongest driver</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:220px}
+.mb{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;gap:6px}
+.mb i{display:block;background:var(--rule);border-radius:4px 4px 0 0;transition:background .25s,height .5s ease}
+.mb:hover i{background:var(--mute)}
+.mb[aria-pressed=true] i{background:var(--acc)}
+.mb.pk i{background:color-mix(in srgb,var(--acc) 45%,var(--rule))}
+.mb.pk[aria-pressed=true] i{background:var(--acc)}
+.mb span{font-size:13px;color:var(--mute);text-align:center}
+.mb[aria-pressed=true] span{color:var(--ink);font-weight:600}
+.mb .v{font-size:12px;font-variant-numeric:tabular-nums}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-top:28px;border-top:2px solid var(--ink);padding-top:20px}
+.det h3{font-size:clamp(30px,3.4vw,44px)}
+.det .meta{color:var(--mute);margin-top:6px;font-size:15px}
+.det .bigd{margin-top:16px;display:flex;gap:28px;flex-wrap:wrap}
+.det .bigd .num{font-size:clamp(40px,4.4vw,56px)}
+.det .bigd small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.rec{margin-top:18px;padding:14px 16px;background:var(--soft);border-left:4px solid var(--acc);font-size:15px}
+.causes{display:flex;height:38px;margin:8px 0 10px;border-radius:4px;overflow:hidden}
+.causes span{height:100%;transition:width .5s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.cl li i{width:12px;height:12px;border-radius:2px}
+.cl .ctl{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--mute)}
+.cl .ctl.y{border-color:var(--acc);color:var(--acc)}
+.cl .p{font-variant-numeric:tabular-nums;text-align:right;min-width:3.5em}
+@media(max-width:860px){.det{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.strip{height:170px;gap:3px}.mb .v{display:none}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>1. Pick a month: why is it late?</h2><p>Average arrival delay per record by month, after 2020. Click a month to see its delay causes and what an airline should do about them. Use the arrow keys to step through.</p></div>
+    <div class="strip" id="strip" role="group" aria-label="Months"></div>
+    <div class="det" id="det" aria-live="polite">
+      <div>
+        <h3 id="mname"></h3>
+        <div class="meta" id="mmeta"></div>
+        <div class="bigd">
+          <div><div class="num" id="mdel"></div><small>average arrival delay, minutes per record</small></div>
+          <div><div class="num" id="mctl" style="color:var(--acc)"></div><small>of delay causes are controllable</small></div>
+        </div>
+        <div class="rec" id="mrec"></div>
+      </div>
+      <div>
+        <div style="font-size:14px;color:var(--mute)">Delay cause counts this month</div>
+        <div class="causes" id="mbar"></div>
+        <ul class="cl" id="mlist"></ul>
+      </div>
+    </div>
+    <p class="approx">Monthly values are read from the charts in my report, so they're approximate. Security delays are under 1% and are left out.</p>
+  </div>
+</section>
+
+<style>
+.fp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px 56px;align-items:start}
+.fin{display:grid;gap:18px}
+.fin label.f{display:grid;gap:4px;font-size:15px}
+.fin select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:inherit;min-height:44px;width:100%}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.mgrid button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:13px;border-radius:6px;min-height:38px;cursor:pointer}
+.mgrid button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fout{border:1px solid var(--rule);border-radius:14px;padding:22px;background:var(--bg)}
+.fout .row2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.fout .num{font-size:clamp(48px,6vw,76px)}
+.fout .num.c{color:var(--acc)}
+.fout small{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.band2{display:inline-block;margin-top:14px;font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;border:1px solid currentColor}
+.cmp{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+.cmp h3{font-size:20px;margin-bottom:8px}
+.cmp div.r{display:grid;grid-template-columns:3em minmax(0,1fr) 4em;gap:10px;align-items:center;padding:3px 0;font-size:14px;cursor:pointer;border-radius:4px}
+.cmp div.r:hover{background:var(--soft)}
+.cmp div.r i{display:block;height:12px;background:var(--soft)}
+.cmp div.r i b{display:block;height:100%;background:var(--ink)}
+.cmp div.r.me i b{background:var(--acc)}
+.cmp div.r.me{font-weight:600}
+.cmp .v{text-align:right;font-variant-numeric:tabular-nums}
+.cmix{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-top:6px}
+.fnote{font-size:13px;color:var(--mute);margin-top:12px}
+@media(max-width:900px){.fp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="predict">
+  <div class="wrap">
+    <div class="sec"><h2>2. Live predictor: pick a carrier, airport and month</h2><p>A leak-free v2 model running in your browser. It only uses what you'd know before the month starts: carrier, airport, month and scheduled flights. It predicts the share of flights arriving 15+ minutes late and the average delay per flight.</p></div>
+    <div class="fp">
+      <div class="fin">
+        <label class="f" for="fc">Carrier<select id="fc"></select></label>
+        <label class="f" for="fa">Airport<select id="fa"></select></label>
+        <div><div style="font-size:15px;margin-bottom:6px">Month</div><div class="mgrid" id="fm"></div></div>
+        <div class="sl"><label for="ff">Arriving flights that month <b id="ffv"></b></label><input type="range" id="ff" min="0" max="1000" value="400"><small id="fft"></small></div>
+        <div class="fout" style="padding:16px"><div style="font-size:14px;color:var(--mute)">This carrier's delay causes (2021 to 2022 actuals)</div><div class="cmix" id="fmix"></div><div id="fmixl" style="font-size:13px;margin-top:6px"></div></div>
+      </div>
+      <div>
+        <div class="fout" aria-live="polite">
+          <div class="row2">
+            <div><div class="num c" id="fr">0%</div><small>of flights predicted to arrive 15+ minutes late</small></div>
+            <div><div class="num" id="fd">0</div><small>minutes of arrival delay per flight, on average</small></div>
+          </div>
+          <span class="band2" id="fb"></span>
+          <div class="cmp"><h3 id="fch">All carriers at this airport, same month</h3><div id="fcmp"></div></div>
+          <p class="fnote" id="fmeta">Loading model…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.oai{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px 56px;align-items:start}
+.oai .ctrls{display:grid;gap:22px}
+.oai .expl{font-size:15px;margin:0}
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:grid;grid-template-columns:2.2em 3em minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.rank .r{color:var(--mute);font-variant-numeric:tabular-nums}
+.rank .m{font-weight:600}
+.rank i{display:block;height:14px;background:var(--soft);overflow:hidden}
+.rank i b{display:block;height:100%;background:var(--ink);transition:width .4s ease}
+.rank li:nth-child(-n+3) i b{background:var(--acc)}
+.rank .s{text-align:right;font-variant-numeric:tabular-nums}
+.oai .res{font-size:15px;margin-top:14px;padding:12px 14px;border:1px solid var(--rule);border-radius:8px}
+.oai .res b{color:var(--acc)}
+@media(max-width:860px){.oai{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>3. The OAI lab: weight what you can control</h2><p>My Operational Attributable Index weights controllable causes (carrier, late aircraft) at 1.0 and uncontrollable ones (weather, NAS, security) at 0.2. Change the weights and watch which months need ops attention most.</p></div>
+    <div class="oai">
+      <div class="ctrls">
+        <div class="sl"><label for="wc">Controllable weight <b id="wcv"></b></label><input type="range" id="wc" min="0" max="100" value="100"><small>Carrier delay, late aircraft delay</small></div>
+        <div class="sl"><label for="wu">Uncontrollable weight <b id="wuv"></b></label><input type="range" id="wu" min="0" max="100" value="20"><small>Weather, NAS (air traffic system), security</small></div>
+        <div class="seg" role="group" aria-label="Presets"><button type="button" data-w="100,20" aria-pressed="true">Report (1.0 / 0.2)</button><button type="button" data-w="100,100">Treat all equal</button><button type="button" data-w="100,0">Controllable only</button></div>
+        <p class="expl">OAI per month = w<sub>c</sub> × (carrier + late aircraft) + w<sub>u</sub> × (weather + NAS), in millions of delay-cause counts. On the test set, my regressor predicted OAI with an MAE of 620.69.</p>
+      </div>
+      <div>
+        <ol class="rank" id="orank"></ol>
+        <div class="res" id="ores"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.arena{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.mt{width:100%;border-collapse:collapse;font-size:15px}
+.mt th,.mt td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt thead th{border-bottom:2px solid var(--ink);color:var(--mute);font-weight:600;font-size:13px}
+.mt tr.win td{font-weight:600}
+.mt tr.win td:first-child::after{content:" ✓ chosen";color:var(--acc);font-size:13px}
+.mt td.dim{color:var(--mute)}
+.auc{margin-top:22px}
+.auc div{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.auc i{display:block;height:18px;background:var(--soft)}
+.auc i b{display:block;height:100%;background:var(--ink);transition:width .6s ease}
+.auc .best i b{background:var(--acc)}
+.auc .v{text-align:right;font-variant-numeric:tabular-nums}
+.auc-note{font-size:13px;color:var(--mute)}
+.why h3{font-size:24px;margin-bottom:8px}
+.why ul{margin:0;padding-left:18px;font-size:15px}
+.why li{margin-bottom:8px}
+@media(max-width:860px){.arena{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>4. Model arena</h2><p>All models trained on an 80/20 stratified split, with SMOTE applied to the training set only.</p></div>
+    <div style="margin-bottom:20px"><div class="seg" role="group" aria-label="Task"><button type="button" data-t="cls" aria-pressed="true">Will it be delayed? (classification)</button><button type="button" data-t="reg" aria-pressed="false">By how much? (regression)</button></div></div>
+    <div class="arena">
+      <div><div style="overflow-x:auto"><table class="mt" id="mt"></table></div><div class="auc" id="auc"></div></div>
+      <div class="why" id="why"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.trap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.vs>div{border:1px solid var(--rule);border-radius:10px;padding:18px;background:var(--bg)}
+.vs h3{font-size:22px}
+.vs .sub{font-size:13px;color:var(--mute);margin:4px 0 14px}
+.vs .row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-top:1px solid var(--rule);font-size:15px}
+.vs .row .num{font-size:30px}
+.vs .bad{color:var(--acc)}
+.vs .good{color:var(--ok)}
+.trap .msg{font-size:16px;margin-top:16px;padding:14px 16px;background:var(--soft);border-left:4px solid var(--acc)}
+@media(max-width:860px){.trap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.vs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>5. The accuracy trap</h2><p>95.3% of records (170,374 of 178,747) are labelled delayed, meaning at least one flight that month ran 15+ minutes late. A "model" that always says delayed is already 95.3% accurate. Move the slider to see why I compared models on ROC-AUC and per-class recall instead.</p></div>
+    <div class="trap">
+      <div>
+        <div class="sl"><label for="imb">Share of records labelled delayed <b id="imbv"></b></label><input type="range" id="imb" min="50" max="99" step="0.1" value="95.3"><small>My dataset: 95.3% (shown on the report's label pie chart)</small></div>
+        <div class="msg" id="tmsg"></div>
+      </div>
+      <div class="vs">
+        <div><h3>Always say "delayed"</h3><div class="sub">No model at all</div>
+          <div class="row"><span>Accuracy</span><span class="num bad" id="nacc"></span></div>
+          <div class="row"><span>Finds on-time records</span><span class="num bad">0%</span></div>
+          <div class="row"><span>Balanced accuracy</span><span class="num bad">50%</span></div></div>
+        <div><h3>My Random Forest</h3><div class="sub">With SMOTE, from the report</div>
+          <div class="row"><span>Accuracy</span><span class="num">97%</span></div>
+          <div class="row"><span>Finds on-time records</span><span class="num good">87%</span></div>
+          <div class="row"><span>Balanced accuracy</span><span class="num good">92%</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.grid{display:grid;grid-template-columns:7.5em repeat(6,minmax(0,1fr));gap:3px;font-size:13px}
+.grid .h{color:var(--mute);display:flex;align-items:end;justify-content:center;text-align:center;padding-bottom:4px;min-height:2.6em}
+.grid .rh{color:var(--mute);display:flex;align-items:center}
+.grid button{border:0;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;aspect-ratio:1.4;min-height:34px;cursor:pointer;border-radius:3px;color:#fff;transition:outline-color .2s}
+.grid button.on{outline:3px solid var(--ink);outline-offset:1px}
+.hm .card h3{font-size:clamp(28px,3vw,38px)}
+.hm .card .num{font-size:clamp(56px,7vw,88px);color:var(--acc);margin:12px 0 6px}
+.hm .card p{margin:0;font-size:15px}
+@media(max-width:860px){.hm{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.grid{grid-template-columns:5.2em repeat(6,minmax(0,1fr));font-size:11px}.grid button{font-size:11px}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>6. What moves total delay?</h2><p>Correlations between each delay cause and total arrival delay, from my heatmap. Click any cell.</p></div>
+    <div class="hm">
+      <div class="grid" id="grid"></div>
+      <div class="card" id="hcard" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.rev div{border-top:4px solid var(--acc);padding-top:14px}
+.rev h3{font-size:22px;margin-bottom:8px}
+.rev p{margin:0;font-size:15px}
+.rev code{font-size:13px;background:var(--bg);padding:1px 5px;border-radius:4px;border:1px solid var(--rule)}
+@media(max-width:860px){.rev{grid-template-columns:minmax(0,1fr)}.rev div{margin-bottom:20px}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>7. Reviewing my own work: what v2 fixes</h2><p>Going back through the code, three things would make the scores more trustworthy. The live predictor in section 2 is this v2.</p></div>
+    <div class="rev">
+      <div><h3>Feature leakage</h3><p>The filter <code>startswith('carrier_')</code> meant to pick carrier one-hot columns also caught <code>carrier_ct</code> and <code>carrier_delay</code>, which are delay outcomes. v2 drops every delay-cause column from the features, so the scores reflect real foresight.</p></div>
+      <div><h3>Split by time</h3><p>A random split lets the model see the same carrier and airport in neighbouring months. v2 trains on 2015 to 2021 and tests on 2022 to 2023, which is how it would be used.</p></div>
+      <div><h3>Model the delay rate</h3><p>Records are monthly totals, so total minutes mostly track flight volume. v2 predicts delay minutes per flight (<code>arr_delay ÷ arr_flights</code>), which is comparable across big and small airports.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
+.recs div{border-top:4px solid var(--ink);padding-top:14px}
+.recs div:first-child,.recs div:nth-child(2){border-color:var(--acc)}
+.recs h3{font-size:22px;margin-bottom:8px}
+.recs ul{margin:0;padding-left:18px;font-size:15px}
+.recs li{margin-bottom:6px}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:860px){.recs{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px}}
+@media(max-width:520px){.recs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>8. What an airline should do</h2><p>The two orange columns target controllable delays, which is where the OAI says effort pays back.</p></div>
+    <div class="recs">
+      <div><h3>Ground operations</h3><ul><li>Streamline boarding and maintenance to cut late-aircraft delay.</li><li>Optimise crew scheduling to cut carrier delay.</li></ul></div>
+      <div><h3>Schedule adjustments</h3><ul><li>Add buffers in peak months (July, December) and winter (December to February).</li><li>Stagger flights at hubs such as ATL and LAX.</li></ul></div>
+      <div><h3>Proactive communication</h3><ul><li>Use model predictions for early delay alerts to passengers.</li><li>Share OAI-based delay cause reports with teams.</li></ul></div>
+      <div><h3>Resource allocation</h3><ul><li>Put the most reliable aircraft on high-delay routes.</li><li>Increase staffing at peak times and hubs.</li></ul></div>
+    </div>
+    <p class="foot">Sahil Kumar · SOCBIZ open project, IIT Roorkee · June 2025 · Python, pandas, scikit-learn, XGBoost, imbalanced-learn (SMOTE).</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const AVG=[3250,2980,3620,3750,3550,5400,6100,5020,3230,3270,2920,4360];
+// delay cause counts in millions: carrier, late aircraft, NAS, weather (approx, read from report chart)
+const C=[[.265,.285,.27,.03],[.24,.27,.25,.03],[.27,.305,.265,.025],[.25,.285,.235,.02],[.26,.30,.26,.02],[.34,.41,.30,.04],[.35,.425,.30,.055],[.32,.385,.29,.045],[.22,.23,.21,.025],[.24,.26,.225,.025],[.23,.235,.215,.02],[.31,.235,.27,.035]];
+const CN=['Carrier','Late aircraft','NAS (air traffic)','Weather'];const CC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];const CTL=[1,1,0,0];
+const SEASON=m=>m===11||m<=1?'Winter':m<=4?'Spring':m<=7?'Summer':'Fall';
+const REC=m=>m===6||m===11?'Peak month. Add schedule buffers and extra ground staff at hubs, and prioritise turnaround speed: late aircraft is the biggest cause.':
+  m===5||m===7?'Summer surge. Late aircraft drives delays as one late plane knocks on through the day. Stagger hub departures and protect turnaround time.':
+  m<=1?'Winter. Weather is a larger share than usual, so plan de-icing capacity and buffers, but carrier and late aircraft still dominate.':
+  'Quieter month. Use it for maintenance and crew rostering so peak months start with reliable aircraft.';
+const mx=Math.max(...AVG);
+$('strip').innerHTML=AVG.map((v,i)=>`<button type="button" class="mb${v>4300?' pk':''}" data-m="${i}" aria-pressed="false" aria-label="${MN[i]}, ${v} minutes"><span class="v">${(v/1000).toFixed(1)}k</span><i style="height:${(v/mx*78).toFixed(1)}%"></i><span>${MN[i].slice(0,3)}</span></button>`).join('');
+let cur=6;
+function month(i){cur=i;document.querySelectorAll('.mb').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  const c=C[i],tot=c.reduce((a,b)=>a+b,0),ctl=(c[0]+c[1])/tot;const rank=[...AVG].sort((a,b)=>b-a).indexOf(AVG[i])+1;
+  $('mname').textContent=MN[i];$('mmeta').textContent=SEASON(i)+' · ranks '+rank+' of 12 for delay · '+tot.toFixed(2)+'M delay-cause counts';
+  $('mdel').textContent=AVG[i].toLocaleString('en-IN');$('mctl').textContent=Math.round(ctl*100)+'%';$('mrec').textContent=REC(i);
+  $('mbar').innerHTML=c.map((v,k)=>`<span style="width:${(v/tot*100).toFixed(1)}%;background:${CC[k]}">${v/tot>.12?Math.round(v/tot*100)+'%':''}</span>`).join('');
+  $('mlist').innerHTML=c.map((v,k)=>`<li><i style="background:${CC[k]}"></i><span>${CN[k]}</span><span class="ctl ${CTL[k]?'y':''}">${CTL[k]?'controllable':'external'}</span><span class="p">${(v).toFixed(2)}M</span></li>`).join('')}
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.mb');if(b)month(+b.dataset.m)});
+$('strip').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=(cur+(e.key==='ArrowRight'?1:11))%12;month(n);document.querySelectorAll('.mb')[n].focus()}});
+month(6);
+
+const orank=$('orank');orank.innerHTML=MN.map((n,i)=>`<li data-i="${i}"><span class="r"></span><span class="m">${n.slice(0,3)}</span><i><b></b></i><span class="s"></span></li>`).join('');
+const OR={};orank.querySelectorAll('li').forEach(li=>OR[li.dataset.i]=li);
+function oai(){const wc=$('wc').value/100,wu=$('wu').value/100;$('wcv').textContent=wc.toFixed(2);$('wuv').textContent=wu.toFixed(2);
+  const sc=C.map((c,i)=>({i,s:wc*(c[0]+c[1])+wu*(c[2]+c[3])})).sort((a,b)=>b.s-a.s);const m=sc[0].s||1;
+  const old={};Object.values(OR).forEach(li=>old[li.dataset.i]=li.getBoundingClientRect().top);
+  sc.forEach((x,k)=>{const li=OR[x.i];orank.appendChild(li);li.querySelector('.r').textContent=k+1;li.querySelector('b').style.width=(x.s/m*100).toFixed(1)+'%';li.querySelector('.s').textContent=x.s.toFixed(2)});
+  Object.values(OR).forEach(li=>{const d=old[li.dataset.i]-li.getBoundingClientRect().top;if(d){li.style.transition='none';li.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{li.style.transition='';li.style.transform=''})}});
+  const all=C.reduce((a,c)=>a+c[0]+c[1]+c[2]+c[3],0),ctl=C.reduce((a,c)=>a+c[0]+c[1],0);
+  $('ores').innerHTML=`Top 3 months for ops attention: <b>${sc.slice(0,3).map(x=>MN[x.i]).join(', ')}</b>. Across the year, <b>${Math.round(ctl/all*100)}%</b> of delay-cause counts are controllable, so most delay is fixable by the airline itself.`}
+['wc','wu'].forEach(id=>$(id).addEventListener('input',()=>{oai();document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed','false'))}));
+document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{const [c,u]=b.dataset.w.split(',');$('wc').value=c;$('wu').value=u;document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));oai()}));
+oai();
+
+const T={cls:{head:['Model','Accuracy','ROC-AUC','Precision (on-time)','Recall (on-time)','Recall (delayed)'],
+rows:[['Logistic Regression','0.97','0.983','0.58','0.97','0.96'],['Random Forest','0.97','0.984','0.59','0.87','0.97'],['XGBoost','0.96','0.982','0.56','0.98','0.96']],win:1,
+auc:[['Logistic Regression',0.983],['Random Forest',0.984],['XGBoost',0.982]],aucL:'ROC-AUC, zoomed to 0.975 to 0.985',lo:0.975,hi:0.985,
+why:`<h3>Why Random Forest?</h3><ul><li>Highest ROC-AUC (0.984), which doesn't depend on a single cut-off.</li><li>Best balance across both classes: 0.99 precision and 0.97 recall on delayed, 0.87 recall on on-time.</li><li>XGBoost catches more on-time records (0.98 recall) but at the lowest precision (0.56).</li><li>Test set: 35,750 records, of which only 1,675 are on-time. SMOTE grew the on-time training class from 6,698 to 136,299.</li></ul>`},
+reg:{head:['Model','MAE (min)','RMSE (min)','R²'],rows:[['Random Forest','811.55','2,644.98','0.947'],['XGBoost','806.80','2,764.33','0.942']],win:0,
+auc:[['Random Forest',0.947],['XGBoost',0.942]],aucL:'R², zoomed to 0.93 to 0.95',lo:0.93,hi:0.95,
+why:`<h3>Why Random Forest again?</h3><ul><li>Higher R² (0.947) and lower RMSE: fewer large misses, which matter most for ops planning.</li><li>XGBoost has a slightly lower MAE (806.80), so it's better on typical cases. A fair trade-off to mention.</li><li>Errors are in total minutes per record, which aggregates many flights, so the numbers look large.</li></ul>`}};
+function arena(k){const t=T[k];document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k));
+  $('mt').innerHTML=`<thead><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r,i)=>`<tr class="${i===t.win?'win':''}">${r.map(c=>`<td class="${c==='–'?'dim':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  const best=Math.max(...t.auc.map(a=>a[1]));
+  $('auc').innerHTML=`<div class="auc-note">${t.aucL}</div>`+t.auc.map(([n,v])=>`<div class="${v===best?'best':''}"><span>${n}</span><i><b style="width:${((v-t.lo)/(t.hi-t.lo)*100).toFixed(0)}%"></b></i><span class="v">${v.toFixed(3)}</span></div>`).join('');
+  $('why').innerHTML=t.why}
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>arena(b.dataset.t)));arena('cls');
+
+function trap(){const p=+$('imb').value;$('imbv').textContent=p.toFixed(1)+'%';$('nacc').textContent=p.toFixed(1)+'%';
+  const gap=97-p;$('tmsg').innerHTML=gap>10?`With a ${p.toFixed(0)}:${(100-p).toFixed(0)} split, 97% accuracy would be clearly better than guessing.`:
+  gap>0?`At ${p.toFixed(1)}% delayed, my model's 97% accuracy is only <b>${gap.toFixed(1)} points</b> better than always guessing "delayed". Accuracy hides the real skill: finding the rare on-time records (87% vs 0%).`:
+  `Here, always guessing "delayed" beats 97% accuracy, yet it never finds a single on-time record. That's why I used SMOTE and judged models on ROC-AUC and per-class recall.`}
+$('imb').addEventListener('input',trap);trap();
+
+const L=['Total delay','Carrier','Weather','NAS','Security','Late aircraft'];
+const M=[[1,.94,.76,.86,.39,.97],[.94,1,.74,.70,.39,.89],[.76,.74,1,.62,.28,.68],[.86,.70,.62,1,.29,.76],[.39,.39,.28,.29,1,.39],[.97,.89,.68,.76,.39,1]];
+const col=v=>`color-mix(in srgb,#e63b10 ${Math.round((v-.25)/.75*100)}%,#3b5bdb)`;
+$('grid').innerHTML='<span></span>'+L.map(l=>`<span class="h">${l}</span>`).join('')+M.map((r,i)=>`<span class="rh">${L[i]}</span>`+r.map((v,j)=>`<button type="button" data-i="${i}" data-j="${j}" style="background:${col(v)}" aria-label="${L[i]} and ${L[j]}: ${v.toFixed(2)}">${v.toFixed(2)}</button>`).join('')).join('');
+const TXT={'0,5':'Late aircraft tracks total delay almost perfectly. One late inbound plane delays every flight after it, so turnaround speed is the biggest lever.',
+'0,1':'Carrier delay (crew, maintenance, baggage) is the second-strongest driver, and it is fully in the airline\'s control.',
+'0,3':'NAS delays (air traffic control, airport congestion) matter, but they need coordination with airports and the FAA.',
+'0,2':'Weather is a real but secondary driver: big in winter, outside the airline\'s control.',
+'0,4':'Security delay barely moves total delay. Not worth optimising.',
+'1,5':'Carrier and late-aircraft delays move together (0.89): fixing crew and maintenance issues also reduces knock-on delays.'};
+function cell(i,j){document.querySelectorAll('#grid button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i&&+b.dataset.j===j));
+  const a=Math.min(i,j),b=Math.max(i,j);const v=M[i][j];
+  const t=a===b?'Every variable correlates perfectly with itself.':TXT[a+','+b]||`${L[a]} and ${L[b]} move together with a correlation of ${v.toFixed(2)}${v>.7?', strongly':v>.5?', moderately':', weakly'}.`;
+  $('hcard').innerHTML=`<h3>${L[i]} × ${L[j]}</h3><div class="num">${v.toFixed(2)}</div><p>${t}</p>`}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)cell(+b.dataset.i,+b.dataset.j)});cell(0,5);
+
+/* ---------- live predictor (v2, leak-free) ---------- */
+let FM=null,fmon=7;
+$('fm').innerHTML=MN.map((n,i)=>`<button type="button" data-m="${i+1}" aria-pressed="${i+1===fmon}">${n.slice(0,3)}</button>`).join('');
+const fFrom=v=>Math.max(10,Math.round(Math.pow(10,1+v/1000*Math.log10(1500))));const fTo=k=>Math.round((Math.log10(Math.max(10,k))-1)/Math.log10(1500)*1000);
+function fwalk(t,x){let n=0;while(t.l[n]!==-1)n=x[t.f[n]]<=t.t[n]?t.l[n]:t.r[n];return t.v[n]}
+function fx(c,a,m,f){const r=[];for(const t of ['rate','mpf']){const e=FM.enc[t];r.push(e.c[c]??e.gm,e.a[a]??e.gm,e.ca[c+'|'+a]??e.gm)}r.push(Math.sin(2*Math.PI*m/12),Math.cos(2*Math.PI*m/12),Math.log1p(f));return r}
+function fpred(t,x){const M=FM.models[t];let s=M.init;for(const tr of M.trees)s+=M.lr*fwalk(tr,x);return s}
+const CAUSE=['Carrier','Late aircraft','NAS','Weather','Security'],CCOL=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'];
+function ftyp(){const c=$('fc').value,a=$('fa').value;const t=FM.typ[c+'|'+a];$('ff').value=fTo(t||150);$('fft').textContent=t?`Typical for this carrier at this airport: about ${Math.round(t)} a month.`:`This carrier rarely flies here, so the model falls back toward its averages.`}
+function frun(){if(!FM)return;const c=$('fc').value,a=$('fa').value,f=fFrom(+$('ff').value);$('ffv').textContent=f.toLocaleString('en-US');
+  document.querySelectorAll('#fm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===fmon));
+  const x=fx(c,a,fmon,f),r=Math.min(.9,Math.max(0,fpred('rate',x))),d=Math.max(0,fpred('mpf',x));const g=FM.enc.rate.gm;
+  $('fr').textContent=(r*100).toFixed(1)+'%';$('fd').textContent=d.toFixed(1);
+  const rel=r/g;const [lab,col]=rel>1.25?['High delay risk: '+Math.round((rel-1)*100)+'% above the network average','var(--acc)']:rel<0.8?['Low delay risk: '+Math.round((1-rel)*100)+'% below the network average','var(--ok)']:['Around the network average ('+(g*100).toFixed(1)+'% late)','var(--mute)'];
+  $('fb').textContent=lab;$('fb').style.color=col;
+  const mix=FM.cause[c]||[0,0,0,0,0];$('fmix').innerHTML=mix.map((v,i)=>`<span style="width:${(v*100).toFixed(1)}%;background:${CCOL[i]}" title="${CAUSE[i]} ${(v*100).toFixed(0)}%"></span>`).join('');
+  $('fmixl').innerHTML=`<b>${Math.round((mix[0]+mix[1])*100)}%</b> controllable (carrier + late aircraft) · ${Math.round(mix[2]*100)}% NAS · ${Math.round(mix[3]*100)}% weather`;
+  const an=FM.airports.find(z=>z[0]===a)[0];
+  const rows=FM.carriers.filter(([cc])=>FM.typ[cc+'|'+a]).map(([cc])=>({cc,v:Math.max(0,fpred('rate',fx(cc,a,fmon,FM.typ[cc+'|'+a])))})).sort((p,q)=>q.v-p.v);
+  const mx=Math.max(...rows.map(z=>z.v),r,.01);
+  $('fch').textContent=`All carriers at ${an} in ${MN[fmon-1]}, at their typical volume`;
+  $('fcmp').innerHTML=rows.length?rows.map(z=>`<div class="r ${z.cc===c?'me':''}" data-c="${z.cc}" title="Select ${z.cc}"><span>${z.cc}</span><i><b style="width:${(z.v/mx*100).toFixed(1)}%"></b></i><span class="v">${(z.v*100).toFixed(1)}%</span></div>`).join(''):'<p style="font-size:14px;color:var(--mute)">No regular carriers found for this airport.</p>';
+}
+$('fc').addEventListener('change',()=>{ftyp();frun()});$('fa').addEventListener('change',()=>{ftyp();frun()});$('ff').addEventListener('input',frun);
+$('fm').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fmon=+b.dataset.m;frun()}});
+$('fcmp').addEventListener('click',e=>{const r=e.target.closest('.r');if(r){$('fc').value=r.dataset.c;ftyp();frun()}});
+fetch('fl_model.json').then(r=>r.json()).then(m=>{FM=m;
+  $('fc').innerHTML=m.carriers.map(([c,n])=>`<option value="${c}">${c} · ${n.replace(/ Inc\.?| Co\.?/g,'')}</option>`).join('');
+  $('fa').innerHTML=m.airports.map(([a,n])=>`<option value="${a}">${a} · ${n.split(':')[0]}</option>`).join('');
+  $('fc').value=m.carriers.some(z=>z[0]==='WN')?'WN':m.carriers[0][0];$('fa').value=m.airports.some(z=>z[0]==='ATL')?'ATL':m.airports[0][0];
+  const e=m.eval.rate;$('fmeta').textContent=`Gradient Boosting, trained on ${m.n.toLocaleString('en-US')} carrier-airport-months (2015 to 2022, excluding the 2020 COVID year) from the public BTS data. Tested on a year it never saw (trained 2016 to 2018, tested 2019): R² ${e.r2.toFixed(2)}, typical error ${(e.mae*100).toFixed(1)} points vs ${(e.base*100).toFixed(1)} for guessing the average. Honest and modest: without leaked delay columns, delays are only partly predictable in advance.`;
+  ftyp();frun()}).catch(()=>{$('fmeta').textContent='The model could not load. Refresh the page to try again.'});
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>

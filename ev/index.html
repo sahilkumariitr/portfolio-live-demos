@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EV Tariff Agents Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a live pricing console for an EV charging network, opened in an interview
+   IDEA a charging station's tariff board: the price it would show right now, and the agents that set it
+   PICTURE the live tariff readout with its risk gauge, driven by the same formula as the notebook
+   COLOUR white, ink #101216, vermilion #e63b10 for price and risk; night #0f0c0b (matches the portfolio)
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: controls left, tariff board right; phone: board first, then controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0b);--ink:light-dark(#101216,#f1ede9);--mute:light-dark(#5b6068,#a69f99);--rule:light-dark(#dcdde0,#2c2724);--soft:light-dark(#f5f5f4,#181413);--acc:light-dark(#e63b10,#ff6a40);--ok:light-dark(#0b7a50,#3fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1.03;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.num{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:28px}
+.sec h2{font-size:clamp(28px,3.4vw,42px)}
+.sec p{margin:0;color:var(--mute);max-width:58ch;font-size:15px}
+.soft{background:var(--soft);border-block:1px solid var(--rule)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.sl label{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:4px}
+.sl label b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl small{display:block;font-size:13px;color:var(--mute)}
+.btn{border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.star{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:28px;border-top:2px solid var(--ink)}
+.star div{padding:14px 0 0}
+.star b{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Archivo,"Arial Narrow",sans-serif;color:var(--acc);margin-bottom:6px}
+.star b span{font:600 13px "JetBrains Mono",sans-serif;color:var(--mute)}
+.star p{margin:0;font-size:15px;line-height:1.5}
+@media(max-width:860px){.star{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}}
+@media(max-width:520px){.star{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="brutal">
+/* Theme layer: grid-paper notebook, thick-ruled cards, highlighter, matching the portfolio */
+:root{--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--rule:light-dark(#cfc9bb,#3a372e);--soft:light-dark(#efece3,#26241e);--acc:light-dark(#d7381f,#ff6a4d);--ok:light-dark(#1f8a4c,#4fd38a);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3)}
+body{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:14px;background-color:var(--bg)!important;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em}
+.num,.fig-num{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important}
+section.band,header.band{background:transparent!important;border:0!important}
+.band>.wrap{background:var(--panel);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:clamp(20px,3vw,40px)}
+.head h1{font-size:clamp(34px,4.6vw,60px)!important}
+.head h1::before{content:"● Live demo";display:table;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 10px;margin-bottom:18px}
+.sec{border-bottom:3px solid var(--ink)!important}
+.sec h2{display:inline-block;background:var(--hl);color:#111;padding:2px 10px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh)}
+.star b,.kpis{color:inherit}
+.star b{background:var(--hl);color:#111!important;border:2px solid var(--ink);padding:3px 8px;display:inline-flex!important}
+.star b span{color:#111!important}
+.kpis{border-top:3px solid var(--ink)!important}
+input[type=range]{accent-color:var(--pe)!important}
+.btn,.links a,.demo-btn,.reset,.send{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)!important;font-family:Archivo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.03em;transition:transform .12s,box-shadow .12s!important}
+.btn:hover,.links a:hover,.reset:hover,.send:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)!important}
+.btn:active,.links a:active,.reset:active,.send:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)!important}
+.btn.pri,.links a.pri,.links a:first-child{background:var(--pe)!important;color:#fff!important}
+.seg{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)}
+.seg button{font-family:Archivo,sans-serif!important;font-weight:800;text-transform:uppercase;font-size:13px!important}
+.seg button+button{border-left:3px solid var(--ink)!important}
+.seg button[aria-pressed=true]{background:var(--hl)!important;color:#111!important}
+.presets button,.filters button,.days button,.mgrid button,.qs button,#efil button,#cpre button{border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);transition:transform .1s,box-shadow .1s}
+.presets button:hover,.filters button:hover,.days button:hover,.mgrid button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.presets button[aria-pressed=true],.filters button[aria-pressed=true],.days button[aria-pressed=true],.mgrid button[aria-pressed=true]{background:var(--hl)!important;color:#111!important;border-color:var(--ink)!important}
+select{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);font-family:"JetBrains Mono",monospace!important}
+.pout,.fout,.vs>div,.stage,.board,.q,.ag .dot,.adet,.story,.rec,.res,.formula,.agcard{border-radius:0!important}
+.pout,.fout,.vs>div{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.q{border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s}
+.q:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true]{background:var(--hl)!important;color:#111!important;box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true] .d{color:#333!important}
+.ag .dot{border-radius:0!important;border:3px solid var(--ink)!important;background:var(--cy);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+.ag:hover .dot{transform:rotate(-10deg) scale(1.08)}
+.ag[aria-pressed=true] .dot{background:var(--hl)!important;color:#111!important}
+.fr{border:2px solid var(--ink)!important;border-radius:0!important}
+.fr.keep{background:var(--hl)!important;color:#111!important}
+.mb i{border:2px solid var(--ink);border-bottom:0}
+.mb[aria-pressed=true] i{background:var(--hl)!important}
+.board{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.stage{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.tbar{position:sticky;top:12px;z-index:20;margin:12px max(4vw,16px) 0}
+.tbar .in{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 18px;background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.tbar b{font:900 17px Archivo,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar a{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);border:3px solid var(--ink);padding:7px 12px;text-decoration:none;box-shadow:3px 3px 0 var(--cy);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.tbar a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cy)}
+.tbar a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--cy)}
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:3px}
+.board .price{white-space:normal!important}
+.board .price small{display:block;margin:8px 0 0!important}
+@media(max-width:700px){.mt,.tbl table,.etab{display:block;overflow-x:auto}}
+@media(max-width:600px){.hero-acc .num{font-size:38px!important}.hero-acc{gap:6px 12px!important}.kpis{grid-template-columns:minmax(0,1fr)!important}.kpis div{border-right:0!important;margin-right:0!important;border-bottom:1px solid var(--rule)}.band>.wrap{padding:16px}.band{padding-left:12px!important;padding-right:12px!important}.tbar{margin:8px 12px 0}.tbar b{font-size:14px}}
+</style>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<div class="tbar"><div class="in"><b>Sahil Kumar · EV tariff agents</b><span style="display:flex;gap:10px;align-items:center"><button class="thm" type="button" aria-label="Switch theme"></button><a href="/">← Portfolio</a></span></div></div>
+
+<style>
+.head h1{font-size:clamp(36px,4.8vw,58px);max-width:20ch}
+.head .lede{color:var(--mute);margin:14px 0 0;max-width:66ch;font-size:17px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.links a.pri{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;border-top:2px solid var(--ink)}
+.kpis div{padding:16px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
+.kpis div:last-child{border-right:0}
+.kpis .num{font-size:clamp(34px,4vw,54px)}
+.kpis .hl .num{color:var(--acc)}
+.kpis span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(2){border-right:0}.kpis div{padding-bottom:14px}}
+</style>
+<header class="band head">
+  <div class="wrap">
+    <h1>Agent-based dynamic tariffs for EV charging networks</h1>
+    <p class="lede">My SOCBIZ project on the UrbanEV dataset. Four agents work in a chain: predict demand, predict congestion, set a price, then monitor the result. The tariff engine below runs the same formula as my notebook, live in your browser.</p>
+    <div class="links">
+      <a class="pri" href="https://drive.google.com/file/d/1cbICOoNyLAHYrSdTbkk8Flfw9LSm8jTf/view?usp=sharing" target="_blank" rel="noopener">Project report (PDF) ↗</a>
+      <a href="https://drive.google.com/file/d/1pSs2KfmvZ7lWl7youWoo71eAqjkrmx2n/view?usp=sharing" target="_blank" rel="noopener">Notebook ↗</a>
+    </div>
+    <div class="star" aria-label="Project summary in STAR format"><div><b>S<span>Situation</span></b><p>EV charging stations charge one flat price, so they jam overnight and sit idle in the afternoon.</p></div><div><b>T<span>Task</span></b><p>Build a pricing system that reacts to predicted demand and congestion, station by station.</p></div><div><b>A<span>Action</span></b><p>Built four agents on 2.13M UrbanEV readings: a Gradient Boosting demand model, a Random Forest congestion model, a risk-based tariff rule and a monitoring loop.</p></div><div><b>R<span>Result</span></b><p>Demand R² of 0.772 and 99.2% congestion accuracy. Revenue rose 45.2% vs flat pricing in simulation, with volume held fixed.</p></div></div>
+    <div class="kpis">
+      <div><div class="num">2.13M</div><span>station readings at 5-minute intervals, after merging occupancy, volume and price</span></div>
+      <div><div class="num">0.772</div><span>R² of the demand model</span></div>
+      <div><div class="num">99.2%</div><span>accuracy of the congestion classifier</span></div>
+      <div class="hl"><div class="num">+45.2%</div><span>revenue vs flat pricing, in simulation</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
+.pipe::before{content:"";position:absolute;left:12%;right:12%;top:27px;height:4px;background:var(--rule)}
+.pipe .run{position:absolute;left:12%;top:27px;height:4px;background:var(--acc);width:0;transition:width .5s ease}
+.ag{position:relative;background:none;border:0;color:inherit;font:inherit;text-align:center;cursor:pointer;padding:0 8px 8px}
+.ag .dot{width:58px;height:58px;border-radius:50%;margin:0 auto 12px;border:4px solid var(--rule);background:var(--bg);display:grid;place-items:center;font:800 24px Archivo,sans-serif;transition:border-color .3s,background .3s,color .3s}
+.ag[aria-pressed=true] .dot,.ag.done .dot{border-color:var(--acc)}
+.ag[aria-pressed=true] .dot{background:var(--acc);color:#fff}
+.ag .t{font-weight:600;font-size:15px;display:block}
+.ag .m{font-size:13px;color:var(--mute)}
+.agcard{margin-top:24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;border-top:2px solid var(--ink);padding-top:16px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.agcard h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.agcard p,.agcard ul{margin:0;font-size:15px}
+.agcard ul{padding-left:18px}
+.agcard .big{font:800 40px/1 Archivo,sans-serif;color:var(--acc)}
+.fi{list-style:none;margin:0;padding:0}
+.fi li{display:grid;grid-template-columns:6em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+.fi i{display:block;height:10px;background:var(--soft)}
+.fi i b{display:block;height:100%;background:var(--acc)}
+.fi .v{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.agcard{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}}
+@media(max-width:560px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}.pipe::before,.pipe .run{display:none}.agcard{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>1. Four agents, one decision chain</h2><p>Select an agent to see its model, inputs and how well it performed. Each agent's output feeds the next one.</p></div>
+    <div class="pipe" id="pipe"><span class="run" id="run"></span></div>
+    <div id="agcard"></div>
+  </div>
+</section>
+
+<style>
+.pred{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 56px;align-items:start}
+.pin{display:grid;gap:20px}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:8px;min-width:48px;min-height:42px;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pout{border:1px solid var(--rule);border-radius:14px;padding:22px;background:var(--bg)}
+.pout .row2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pout .num{font-size:clamp(48px,6vw,76px)}
+.pout .num.c{color:var(--acc)}
+.pout small{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.cg{position:relative;height:12px;background:var(--soft);border-radius:6px;margin-top:10px;overflow:hidden}
+.cg b{position:absolute;inset:0 auto 0 0;background:var(--acc);transition:width .3s}
+.prof{position:relative;height:150px;margin-top:20px}
+.prof svg{position:absolute;inset:0;width:100%;height:100%}
+.prof svg text{font:12px "JetBrains Mono",sans-serif;fill:var(--mute)}
+.pnote{font-size:13px;color:var(--mute);margin-top:12px}
+.send{margin-top:14px}
+@media(max-width:900px){.pred{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="predict">
+  <div class="wrap">
+    <div class="sec"><h2>2. Live predictor: try your own inputs</h2><p>The demand model (Gradient Boosting) and congestion model (Random Forest) run in your browser. Set any station-hour and both agents predict instantly. The chart shows how occupancy changes across the day with your other inputs fixed.</p></div>
+    <div class="pred">
+      <div class="pin">
+        <div class="presets" id="ppre">
+          <button type="button" data-p="1,2,900,0.75">Weeknight 1 am, busy</button>
+          <button type="button" data-p="15,2,40,1.1">Weekday 3 pm, quiet</button>
+          <button type="button" data-p="20,5,300,0.96">Saturday 8 pm</button>
+        </div>
+        <div class="sl"><label for="ph">Hour of day <b id="phv"></b></label><input type="range" id="ph" min="0" max="23" value="1"></div>
+        <div><div class="sl"><label>Day of week</label></div><div class="days" id="pd"></div></div>
+        <div class="sl"><label for="pv">Charging volume this hour <b id="pvv"></b></label><input type="range" id="pv" min="0" max="1000" value="700"><small>Energy delivered at the station, kWh. Typical hour: about 54 kWh; busy stations pass 1,000.</small></div>
+        <div class="sl"><label for="pp">Electricity price <b id="ppv"></b></label><input type="range" id="pp" min="30" max="150" value="75"><small>CNY per kWh. Typical range 0.82 to 1.06.</small></div>
+      </div>
+      <div>
+        <div class="pout" aria-live="polite">
+          <div class="row2">
+            <div><div class="num" id="po">0</div><small>Demand agent: predicted vehicles charging</small></div>
+            <div><div class="num c" id="pc">0%</div><small>Congestion agent: chance this station-hour is congested (more than 27 vehicles, the top 20%)</small><div class="cg"><b id="pcg"></b></div></div>
+          </div>
+          <div class="prof" id="prof"></div>
+          <p class="pnote" id="pflat" style="margin-top:4px"></p>
+          <button class="btn send" type="button" id="psend">Send to the tariff engine ↓</button>
+          <p class="pnote" id="pmeta">Loading models…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.eng{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px 56px;align-items:start}
+.ctrls{display:grid;gap:22px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.presets button:hover,.presets button[aria-pressed=true]{border-color:var(--ink)}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.board{background:#101216;color:#f1ede9;border-radius:14px;padding:24px;display:grid;gap:18px}
+.board .lab{font-size:14px;color:#a69f99}
+.board .price{font:800 clamp(64px,9vw,112px)/1 Archivo,sans-serif;color:#ff6a40;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board .price small{font-size:.32em;color:#a69f99;font-weight:600;margin-left:8px}
+.board .tier{display:inline-block;font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;background:#2c2724}
+.gauge{position:relative;height:16px;background:#2c2724;border-radius:8px;overflow:hidden}
+.gauge b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3fd69b,#ffb54a,#ff6a40);transition:width .35s ease}
+.gauge-l{display:flex;justify-content:space-between;font-size:13px;color:#a69f99;margin-top:6px}
+.calc{font-size:14px;color:#cfc8c2;line-height:1.75;border-top:1px solid #2c2724;padding-top:14px;font-variant-numeric:tabular-nums}
+.calc b{color:#fff}
+.v2{display:flex;align-items:flex-start;gap:10px;font-size:15px;cursor:pointer}
+.v2 input{width:22px;height:22px;accent-color:var(--acc);margin-top:2px}
+.v2 small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:900px){.eng{grid-template-columns:minmax(0,1fr)}.eng .boardc{order:-1}}
+</style>
+<section class="band soft" id="engine">
+  <div class="wrap">
+    <div class="sec"><h2>3. The tariff engine, live</h2><p>Risk score = w × congestion probability + (1 − w) × volume ÷ max volume. Recommended price = base price × (1 + risk). My notebook used w = 0.6 and a base price of 15.</p></div>
+    <div class="eng">
+      <div class="ctrls">
+        <div><div class="sl"><label>Try a situation</label></div>
+          <div class="presets" id="presets">
+            <button type="button" data-p="0.92,0.85">Midnight rush</button>
+            <button type="button" data-p="0.35,0.45">Evening build-up</button>
+            <button type="button" data-p="0.04,0.12">3 pm lull</button>
+          </div></div>
+        <div class="sl"><label for="cp">Congestion probability <b id="cpv"></b></label><input type="range" id="cp" min="0" max="100" value="60"><small>Output of the congestion agent (Random Forest)</small></div>
+        <div class="sl"><label for="vol">Charging volume, share of network max <b id="volv"></b></label><input type="range" id="vol" min="0" max="100" value="50"><small>Current energy demand at the station</small></div>
+        <div class="sl"><label for="w">Weight on congestion, w <b id="wv"></b></label><input type="range" id="w" min="0" max="100" value="60"><small>Notebook value 0.6. Volume gets the rest.</small></div>
+        <div class="sl"><label for="bp">Base price <b id="bpv"></b></label><input type="range" id="bp" min="5" max="30" value="15"><small>Flat tariff the station charges today</small></div>
+        <label class="v2"><input type="checkbox" id="v2"><span>Try my proposed v2: off-peak discounts<small>The notebook formula can only raise prices. v2 maps risk to 0.8× to 1.8× of the base, so quiet hours get cheaper. This is an extension, not in the original project.</small></span></label>
+      </div>
+      <div class="boardc">
+        <div class="board" aria-live="polite">
+          <div><div class="lab">Recommended tariff right now</div><div class="price" id="price">0</div></div>
+          <div><span class="tier" id="tier"></span></div>
+          <div><div class="gauge"><b id="gauge"></b></div><div class="gauge-l"><span>Risk 0</span><span id="riskv"></span><span>Risk 1</span></div></div>
+          <div class="calc" id="calc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.day{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin-top:8px}
+.day span{height:64px;border-radius:3px;position:relative}
+.day .pk{background:var(--acc)}
+.day .ev{background:color-mix(in srgb,var(--acc) 55%,var(--bg))}
+.day .lo{background:var(--ok)}
+.day .nm{background:var(--rule)}
+.hrs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:6px}
+.dleg{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:14px}
+.dleg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+.finds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin-top:28px}
+.finds div{border-top:1px solid var(--rule);padding-top:12px}
+.finds h3{font-size:22px;margin-bottom:6px}
+.finds p{margin:0;font-size:15px}
+@media(max-width:760px){.finds{grid-template-columns:minmax(0,1fr)}.finds div{margin-bottom:16px}.day span{height:44px}.hrs{grid-template-columns:repeat(4,minmax(0,1fr))}.hrs span:nth-child(odd){visibility:hidden}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>4. When should prices move?</h2><p>The tariff zones my EDA pointed to, across a 24-hour day.</p></div>
+    <div class="day" id="day" role="img" aria-label="24 hour tariff zones: peak 00 to 06, normal 07 to 14, discount 15 to 16, normal 17, evening peak 18 to 23"></div>
+    <div class="hrs"><span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+    <div class="dleg"><span><i style="background:var(--acc)"></i>Peak pricing</span><span><i style="background:color-mix(in srgb,var(--acc) 55%,var(--bg))"></i>Evening build-up</span><span><i style="background:var(--rule)"></i>Normal</span><span><i style="background:var(--ok)"></i>Discount window</span></div>
+    <div class="finds">
+      <div><h3>Overnight is the real peak</h3><p>Occupancy is highest from 00:00 to 06:00, averaging about 26 vehicles a station, as drivers charge at night.</p></div>
+      <div><h3>Mid-afternoon is idle</h3><p>Demand bottoms out at 15:00 to 16:00, the best window for discounts that pull load off the peak.</p></div>
+      <div><h3>Skewed, so flat prices fail</h3><p>Most readings sit under 40 vehicles, but rare spikes pass 150. A fixed price can't handle both.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px 56px;align-items:start}
+.rc .num.big{font-size:clamp(60px,8vw,100px);color:var(--acc)}
+.rc .sub{font-size:15px;color:var(--mute);margin-top:8px}
+.curve{position:relative;height:260px;margin-top:10px}
+.curve svg{position:absolute;inset:0;width:100%;height:100%}
+.curve svg text{font:13px "JetBrains Mono",sans-serif;fill:var(--mute)}
+.rc p.ex{font-size:15px;margin:16px 0 0;max-width:60ch}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>5. Stress-testing the +45.2%</h2><p>The simulation keeps charging volume fixed when prices rise. Real drivers react. Raise price sensitivity to see how much of the gain survives.</p></div>
+    <div class="rc">
+      <div>
+        <div class="num big" id="rg">+45.2%</div>
+        <div class="sub" id="rgs">revenue gain vs flat pricing</div>
+        <div class="sl" style="margin-top:26px"><label for="el">Price sensitivity of drivers (elasticity) <b id="elv"></b></label><input type="range" id="el" min="0" max="150" value="0"><small>0 = nobody changes behaviour, as in the notebook. 1 = a 10% price rise loses about 10% of volume.</small></div>
+        <p class="ex">Approximation: volume-weighted mean risk is 0.452, so the average price is 1.452× base. Volume scales by 1.452<sup>−e</sup>. This is the check I'd run before shipping it.</p>
+      </div>
+      <div class="curve" id="curve"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.mon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.mon div{padding:16px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
+.mon div:last-child{border-right:0}
+.mon .num{font-size:clamp(34px,4vw,50px)}
+.mon span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:700px){.mon{grid-template-columns:minmax(0,1fr)}.mon div{border-right:0;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-right:0}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>6. What the monitoring agent tracks</h2><p>KPIs logged on the 426,816-reading test set, feeding the next policy update.</p></div>
+    <div class="mon">
+      <div><div class="num">16.99</div><span>pricing efficiency: dynamic revenue per unit of energy (base 15)</span></div>
+      <div><div class="num">+6.1%</div><span>utilisation gain</span></div>
+      <div><div class="num">+4.93</div><span>off-peak uplift, in volume units</span></div>
+    </div>
+    <p class="foot">Sahil Kumar · SOCBIZ, IIT Roorkee · May to Jun 2026 · Python, pandas, scikit-learn. Feature importance and metrics are from the notebook's saved outputs.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AG=[
+{t:'Demand',m:'Gradient Boosting',big:'R² 0.772',in:['Charging volume','Price','Hour, with sin and cos encoding','Day of week, weekend flag'],out:'Predicted occupancy for each station and 5-minute slot.',perf:['MAE 6.77 vehicles','RMSE 11.85 vehicles','Explains about 77% of variation'],fi:[['volume',0.8143],['price',0.1630],['hour',0.0148],['hour_cos',0.0076],['hour_sin',0.0003]]},
+{t:'Congestion',m:'Random Forest',big:'99.2%',in:['The same 7 features'],out:'Probability that a station is congested, meaning in the top 20% of occupancy (417,346 of 2.13M readings).',perf:['Accuracy 99.16% on 426,816 test readings','Congested class: precision 0.98, recall 0.98','Not congested: precision 0.99, recall 0.99']},
+{t:'Tariff',m:'Risk-based rule',big:'+45.2%',in:['Congestion probability (0.6 weight)','Volume ÷ max volume (0.4 weight)','Base price 15'],out:'Recommended price = base × (1 + risk score), from 1× to 2× the base.',perf:['Revenue +45.2% vs flat pricing, with volume held fixed','Try it in section 3 below']},
+{t:'Monitoring',m:'KPI feedback loop',big:'6 KPIs',in:['Demand R², congestion accuracy','Revenue gain, pricing efficiency','Utilisation gain, off-peak uplift'],out:'Tracks whether pricing is working, and feeds a policy update back into the demand forecast.',perf:['Pricing efficiency 16.99','Utilisation gain +6.1%','Off-peak uplift +4.93']}];
+$('pipe').insertAdjacentHTML('beforeend',AG.map((a,i)=>`<button type="button" class="ag" data-a="${i}" aria-pressed="false"><span class="dot">${i+1}</span><span class="t">${a.t} agent</span><span class="m">${a.m}</span></button>`).join(''));
+function ag(i){const a=AG[i];
+  document.querySelectorAll('.ag').forEach((b,k)=>{b.setAttribute('aria-pressed',k===i);b.classList.toggle('done',k<i)});
+  $('run').style.width=(i/3*76)+'%';
+  $('agcard').innerHTML=`<div class="agcard"><div><h4>${a.t} agent</h4><div class="big">${a.big}</div></div><div><h4>Inputs</h4><ul>${a.in.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h4>Output</h4><p>${a.out}</p></div><div><h4>${a.fi?'Feature importance':'Performance'}</h4>${a.fi?`<ul class="fi">${a.fi.map(([n,v])=>`<li><span>${n}</span><i><b style="width:${(v/a.fi[0][1]*100).toFixed(1)}%"></b></i><span class="v">${v.toFixed(3)}</span></li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin-top:6px">Day of week and weekend scored 0.</p>`:`<ul>${a.perf.map(x=>`<li>${x}</li>`).join('')}</ul>`}</div></div>`}
+document.querySelectorAll('.ag').forEach(b=>b.addEventListener('click',()=>ag(+b.dataset.a)));ag(0);
+
+function tariff(){
+  const p=$('cp').value/100,v=$('vol').value/100,w=$('w').value/100,bp=+$('bp').value,v2=$('v2').checked;
+  const risk=w*p+(1-w)*v;const mult=v2?0.8+risk:1+risk;const price=bp*mult;
+  $('cpv').textContent=p.toFixed(2);$('volv').textContent=Math.round(v*100)+'%';$('wv').textContent=w.toFixed(2)+' / '+(1-w).toFixed(2);$('bpv').textContent=bp;
+  $('price').innerHTML=price.toFixed(2)+'<small>per unit · '+mult.toFixed(2)+'× base</small>';
+  $('gauge').style.width=(risk*100).toFixed(1)+'%';$('riskv').textContent='Risk '+risk.toFixed(3);
+  const tier=mult<1?['Discount: pull demand into quiet hours','#3fd69b']:risk<0.35?['Near base price: normal demand','#f1ede9']:risk<0.65?['Surge: demand building','#ffb54a']:['Peak: protect against congestion','#ff6a40'];
+  $('tier').textContent=tier[0];$('tier').style.color=tier[1];
+  $('calc').innerHTML=`risk = <b>${w.toFixed(2)}</b> × <b>${p.toFixed(2)}</b> + <b>${(1-w).toFixed(2)}</b> × <b>${v.toFixed(2)}</b> = <b>${risk.toFixed(3)}</b><br>price = <b>${bp}</b> × (${v2?'0.8':'1'} + <b>${risk.toFixed(3)}</b>) = <b>${price.toFixed(2)}</b>`;
+}
+['cp','vol','w','bp','v2'].forEach(id=>$(id).addEventListener('input',()=>{tariff();document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed','false'))}));
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [p,v]=b.dataset.p.split(',').map(Number);$('cp').value=p*100;$('vol').value=v*100;
+  document.querySelectorAll('#presets button').forEach(x=>x.setAttribute('aria-pressed',x===b));tariff()});
+tariff();
+
+const Z=h=>h<=6?'pk':h===15||h===16?'lo':h>=18?'ev':'nm';
+$('day').innerHTML=Array.from({length:24},(_,h)=>`<span class="${Z(h)}" title="${String(h).padStart(2,'0')}:00"></span>`).join('');
+
+const R=1.452;const g=e=>(Math.pow(R,1-e)-1)*100;
+const s=document.createElementNS('http://www.w3.org/2000/svg','svg');$('curve').appendChild(s);
+function draw(){const W=s.clientWidth,H=s.clientHeight;if(!W)return;const l=44,r=16,t=14,b=34,e=$('el').value/100;
+  const X=x=>l+x/1.5*(W-l-r),Y=y=>t+(50-y)/70*(H-t-b);
+  let d='';for(let k=0;k<=60;k++){const x=k/40;d+=(k?'L':'M')+X(x).toFixed(1)+' '+Y(g(x)).toFixed(1)}
+  const yt=[-20,0,20,40].map(y=>`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(y)+4}" text-anchor="end">${y>0?'+':''}${y}%</text>`).join('');
+  const xt=[0,0.5,1,1.5].map(x=>`<text x="${X(x)}" y="${H-10}" text-anchor="middle">${x}</text>`).join('');
+  s.innerHTML=`${yt}${xt}<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)"/><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${X(e)}" cy="${Y(g(e))}" r="8" fill="var(--acc)" stroke="var(--bg)" stroke-width="3"/><text x="${W-r}" y="${H-10}" text-anchor="end" style="display:none">elasticity</text>`}
+function rg(){const e=$('el').value/100,v=g(e);$('elv').textContent=e.toFixed(2);$('rg').textContent=(v>=0?'+':'')+v.toFixed(1)+'%';
+  $('rgs').textContent=e===0?'revenue gain vs flat pricing, as in the notebook':v>0?'revenue gain once drivers respond to price':'revenue falls: surge pricing would backfire here';draw()}
+$('el').addEventListener('input',rg);const ro=new ResizeObserver(draw);ro.observe(s);rg();
+
+/* ---------- live predictor ---------- */
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];let pday=2,MD=null;
+$('pd').innerHTML=DN.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${i===pday}">${d}</button>`).join('');
+const volFrom=v=>v<=0?0:Math.round(Math.pow(10,v/1000*Math.log10(5001))-1);
+const volTo=k=>Math.round(Math.log10(k+1)/Math.log10(5001)*1000);
+function walk(t,x){let n=0;while(t.l[n]!==-1)n=x[t.f[n]]<=t.t[n]?t.l[n]:t.r[n];return t.v[n]}
+function feats(h,d,v,p){return [h,d,d>=5?1:0,v,p,Math.sin(2*Math.PI*h/24),Math.cos(2*Math.PI*h/24)]}
+function occ(x){let s=MD.gbr.init;for(const t of MD.gbr.trees)s+=MD.gbr.lr*walk(t,x);return Math.max(0,s)}
+function cong(x){let s=0;for(const t of MD.rf.trees)s+=walk(t,x);return s/MD.rf.trees.length}
+const ps=document.createElementNS('http://www.w3.org/2000/svg','svg');$('prof').appendChild(ps);
+function predict(){
+  const h=+$('ph').value,v=volFrom(+$('pv').value),p=$('pp').value/100;
+  $('phv').textContent=String(h).padStart(2,'0')+':00';$('pvv').textContent=v.toLocaleString('en-US')+' kWh';$('ppv').textContent=p.toFixed(2);
+  document.querySelectorAll('#pd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===pday));
+  if(!MD)return;const x=feats(h,pday,v,p),o=occ(x),c=cong(x);
+  $('po').textContent=o.toFixed(1);$('pc').textContent=Math.round(c*100)+'%';$('pcg').style.width=(c*100).toFixed(1)+'%';
+  const W=ps.clientWidth,H=ps.clientHeight;if(!W)return;const ys=Array.from({length:24},(_,k)=>occ(feats(k,pday,v,p)));const mx=Math.max(30,...ys)*1.1,l=30,b=20,t=8;
+  const X=k=>l+k/23*(W-l-8),Y=y=>t+(1-y/mx)*(H-t-b);
+  const thrY=Y(MD.thr);const rng=Math.max(...ys)-Math.min(...ys);$('pflat').textContent=rng<3?'The day curve is nearly flat: the model leans almost entirely on charging volume, just like my original (volume importance 0.81). Move the volume slider to see the big changes.':'Hour of day shifts the prediction by up to '+rng.toFixed(1)+' vehicles at this volume.';
+  ps.innerHTML=`<line x1="${l}" x2="${W-8}" y1="${thrY}" y2="${thrY}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${W-10}" y="${thrY-5}" text-anchor="end">congestion line, 27</text>`+
+   `<path d="${ys.map((y,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(y).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`+
+   `<circle cx="${X(h)}" cy="${Y(o)}" r="6" fill="var(--acc)" stroke="var(--bg)" stroke-width="3"/>`+
+   [0,6,12,18,23].map(k=>`<text x="${X(k)}" y="${H-4}" text-anchor="middle">${String(k).padStart(2,'0')}</text>`).join('')+`<text x="${l-6}" y="${Y(0)}" text-anchor="end">0</text><text x="${l-6}" y="${Y(mx/1.1)+4}" text-anchor="end">${Math.round(mx/1.1)}</text>`;
+}
+$('ph').addEventListener('input',predict);$('pv').addEventListener('input',predict);$('pp').addEventListener('input',predict);
+$('pd').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pday=+b.dataset.d;predict()}});
+$('ppre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [h,d,v,p]=b.dataset.p.split(',').map(Number);$('ph').value=h;pday=d;$('pv').value=volTo(v);$('pp').value=Math.round(p*100);
+  document.querySelectorAll('#ppre button').forEach(x=>x.setAttribute('aria-pressed',x===b));predict()});
+$('psend').addEventListener('click',()=>{if(!MD)return;const h=+$('ph').value,v=volFrom(+$('pv').value),p=$('pp').value/100;const c=cong(feats(h,pday,v,p));
+  $('cp').value=Math.round(c*100);$('vol').value=Math.min(100,Math.round(v/MD.volmax*100));tariff();$('engine').scrollIntoView({behavior:'smooth',block:'start'})});
+new ResizeObserver(predict).observe(ps);predict();
+fetch('ev_model.json').then(r=>r.json()).then(m=>{MD=m;const k=m.metrics;
+  $('pmeta').textContent=`Retrained for this demo on the public UrbanEV hourly release (${k.rows.toLocaleString('en-US')} station-hours, ${k.stations} stations, Sep 2022 to Feb 2023) with my notebook's features. Demand R² ${k.gbr_r2.toFixed(3)} (my original on the 5-minute version: 0.772). Congestion accuracy ${(k.rf_full_acc*100).toFixed(1)}% for the full forest; this compact 40-tree browser version scores ${(k.rf_small_acc*100).toFixed(1)}% (precision ${k.rf_prec.toFixed(2)}, recall ${k.rf_rec.toFixed(2)}).`;predict()}).catch(()=>{$('pmeta').textContent='The models could not load. Refresh the page to try again.'});
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>

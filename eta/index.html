@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery ETA Network Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an ops console for a logistics network, opened live in an interview
+   IDEA a network operations control room: diagnosis, prediction, decision, money, in that order
+   PICTURE the live hub ranking that re-sorts as the weights move, and the corridor decision matrix
+   COLOUR white, ink #101216, vermilion #e63b10 for findings; night #0f0c0b (matches the portfolio)
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: controls beside their live result in each band; phone: stacked, result first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0b);--ink:light-dark(#101216,#f1ede9);--mute:light-dark(#5b6068,#a69f99);--rule:light-dark(#dcdde0,#2c2724);--soft:light-dark(#f5f5f4,#181413);--acc:light-dark(#e63b10,#ff6a40);--ok:light-dark(#0b7a50,#3fd69b);--amb:light-dark(#b86e00,#ffb54a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1.03;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.num{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:28px}
+.sec h2{font-size:clamp(28px,3.4vw,42px)}
+.sec p{margin:0;color:var(--mute);max-width:56ch;font-size:15px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.star{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:28px;border-top:2px solid var(--ink)}
+.star div{padding:14px 0 0}
+.star b{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Archivo,"Arial Narrow",sans-serif;color:var(--acc);margin-bottom:6px}
+.star b span{font:600 13px "JetBrains Mono",sans-serif;color:var(--mute)}
+.star p{margin:0;font-size:15px;line-height:1.5}
+@media(max-width:860px){.star{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}}
+@media(max-width:520px){.star{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="brutal">
+/* Theme layer: grid-paper notebook, thick-ruled cards, highlighter, matching the portfolio */
+:root{--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--rule:light-dark(#cfc9bb,#3a372e);--soft:light-dark(#efece3,#26241e);--acc:light-dark(#d7381f,#ff6a4d);--ok:light-dark(#1f8a4c,#4fd38a);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3)}
+body{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:14px;background-color:var(--bg)!important;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em}
+.num,.fig-num{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important}
+section.band,header.band{background:transparent!important;border:0!important}
+.band>.wrap{background:var(--panel);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:clamp(20px,3vw,40px)}
+.head h1{font-size:clamp(34px,4.6vw,60px)!important}
+.head h1::before{content:"● Live demo";display:table;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 10px;margin-bottom:18px}
+.sec{border-bottom:3px solid var(--ink)!important}
+.sec h2{display:inline-block;background:var(--hl);color:#111;padding:2px 10px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh)}
+.star b,.kpis{color:inherit}
+.star b{background:var(--hl);color:#111!important;border:2px solid var(--ink);padding:3px 8px;display:inline-flex!important}
+.star b span{color:#111!important}
+.kpis{border-top:3px solid var(--ink)!important}
+input[type=range]{accent-color:var(--pe)!important}
+.btn,.links a,.demo-btn,.reset,.send{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)!important;font-family:Archivo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.03em;transition:transform .12s,box-shadow .12s!important}
+.btn:hover,.links a:hover,.reset:hover,.send:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)!important}
+.btn:active,.links a:active,.reset:active,.send:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)!important}
+.btn.pri,.links a.pri,.links a:first-child{background:var(--pe)!important;color:#fff!important}
+.seg{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)}
+.seg button{font-family:Archivo,sans-serif!important;font-weight:800;text-transform:uppercase;font-size:13px!important}
+.seg button+button{border-left:3px solid var(--ink)!important}
+.seg button[aria-pressed=true]{background:var(--hl)!important;color:#111!important}
+.presets button,.filters button,.days button,.mgrid button,.qs button,#efil button,#cpre button{border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);transition:transform .1s,box-shadow .1s}
+.presets button:hover,.filters button:hover,.days button:hover,.mgrid button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.presets button[aria-pressed=true],.filters button[aria-pressed=true],.days button[aria-pressed=true],.mgrid button[aria-pressed=true]{background:var(--hl)!important;color:#111!important;border-color:var(--ink)!important}
+select{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);font-family:"JetBrains Mono",monospace!important}
+.pout,.fout,.vs>div,.stage,.board,.q,.ag .dot,.adet,.story,.rec,.res,.formula,.agcard{border-radius:0!important}
+.pout,.fout,.vs>div{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.q{border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s}
+.q:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true]{background:var(--hl)!important;color:#111!important;box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true] .d{color:#333!important}
+.ag .dot{border-radius:0!important;border:3px solid var(--ink)!important;background:var(--cy);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+.ag:hover .dot{transform:rotate(-10deg) scale(1.08)}
+.ag[aria-pressed=true] .dot{background:var(--hl)!important;color:#111!important}
+.fr{border:2px solid var(--ink)!important;border-radius:0!important}
+.fr.keep{background:var(--hl)!important;color:#111!important}
+.mb i{border:2px solid var(--ink);border-bottom:0}
+.mb[aria-pressed=true] i{background:var(--hl)!important}
+.board{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.stage{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.tbar{position:sticky;top:12px;z-index:20;margin:12px max(4vw,16px) 0}
+.tbar .in{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 18px;background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.tbar b{font:900 17px Archivo,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar a{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);border:3px solid var(--ink);padding:7px 12px;text-decoration:none;box-shadow:3px 3px 0 var(--cy);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.tbar a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cy)}
+.tbar a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--cy)}
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:3px}
+.board .price{white-space:normal!important}
+.board .price small{display:block;margin:8px 0 0!important}
+@media(max-width:700px){.mt,.tbl table,.etab{display:block;overflow-x:auto}}
+@media(max-width:600px){.hero-acc .num{font-size:38px!important}.hero-acc{gap:6px 12px!important}.kpis{grid-template-columns:minmax(0,1fr)!important}.kpis div{border-right:0!important;margin-right:0!important;border-bottom:1px solid var(--rule)}.band>.wrap{padding:16px}.band{padding-left:12px!important;padding-right:12px!important}.tbar{margin:8px 12px 0}.tbar b{font-size:14px}}
+</style>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<div class="tbar"><div class="in"><b>Sahil Kumar · Delivery ETA network</b><span style="display:flex;gap:10px;align-items:center"><button class="thm" type="button" aria-label="Switch theme"></button><a href="/">← Portfolio</a></span></div></div>
+
+<style>
+.head h1{font-size:clamp(36px,4.8vw,58px);max-width:18ch}
+.head .lede{color:var(--mute);margin:14px 0 0;max-width:64ch;font-size:17px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.links a.pri{background:var(--ink);color:var(--bg)}
+.links a:hover{border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;border-top:2px solid var(--ink)}
+.kpis div{padding:16px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
+.kpis div:last-child{border-right:0}
+.kpis .num{font-size:clamp(34px,4vw,54px)}
+.kpis .alert .num{color:var(--acc)}
+.kpis span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(2){border-right:0}.kpis div{padding-bottom:14px}}
+</style>
+<header class="band head">
+  <div class="wrap">
+    <h1>Optimising delivery ETAs with graph-based network intelligence</h1>
+    <p class="lede">An interactive walk through my Consulting &amp; Analytics Club (IIT Guwahati) project on Delhivery shipment data from 12 Sep to 3 Oct 2018. Every number here comes from my notebook's actual outputs. Move the controls to see how each decision was made.</p>
+    <div class="links">
+      <a class="pri" href="https://drive.google.com/file/d/1uKIneehGo6nPlHihGIoFWLta2_fF83zm/view?usp=sharing" target="_blank" rel="noopener">Strategy memo (PDF) ↗</a>
+      <a href="https://drive.google.com/file/d/1STNFnY72V3Pi6olMrYg2zyjFvl72I1NE/view?usp=sharing" target="_blank" rel="noopener">Full notebook ↗</a>
+    </div>
+    <div class="star" aria-label="Project summary in STAR format"><div><b>S<span>Situation</span></b><p>A logistics network was breaching its delivery SLA on 94.5% of 144,867 shipment segments.</p></div><div><b>T<span>Task</span></b><p>Find the bottleneck hubs, make ETAs more reliable, and decide which corridors should change transport mode.</p></div><div><b>A<span>Action</span></b><p>Built a graph of 1,657 hubs and 2,783 corridors, ranked hubs by centrality, added Node2Vec embeddings to CatBoost, and built a volume-vs-delay matrix.</p></div><div><b>R<span>Result</span></b><p>ETA accuracy within ±15% rose from 61.2% to 67.1%. 75 corridors were flagged for FTL, worth about ₹1.7 Cr a year (estimated).</p></div></div>
+    <div class="kpis">
+      <div><div class="num">144,867</div><span>shipment segments</span></div>
+      <div><div class="num">1,657</div><span>hubs (graph nodes)</span></div>
+      <div><div class="num">2,783</div><span>corridors (graph edges)</span></div>
+      <div class="alert"><div class="num">94.5%</div><span>segments breaching SLA (actual time over 1.2× OSRM estimate)</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.hubs{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.sl label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:6px}
+.sl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.rank{list-style:none;margin:0;padding:0;position:relative}
+.rank li{display:grid;grid-template-columns:2ch 11.5em minmax(0,1fr) 3.6em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.rank .p{color:var(--mute);font-variant-numeric:tabular-nums}
+.rank .f{font-weight:600;font-variant-numeric:tabular-nums}
+.rank i{display:block;height:14px;background:var(--soft)}
+.rank i b{display:block;height:100%;background:var(--ink);transition:width .45s ease}
+.rank li.top i b{background:var(--acc)}
+.rank .s{text-align:right;font-variant-numeric:tabular-nums}
+.reset{margin-top:14px;min-height:40px;padding:8px 14px;border:1px solid var(--rule);background:var(--bg);color:inherit;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.fig{margin:0}
+.fig img{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#fff}
+.fig figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+.contrib{margin-top:22px;border-top:2px solid var(--ink);padding-top:14px}
+.contrib h3{font-size:22px;margin-bottom:6px}
+.contrib p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.stackbar{display:flex;height:34px;border:1px solid var(--rule)}
+.stackbar span{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:900px){.hubs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.sliders{grid-template-columns:minmax(0,1fr)}.rank li{grid-template-columns:2ch minmax(0,1fr) 3.4em}.rank i{grid-column:2/4}}
+</style>
+<section class="band" style="background:var(--soft);border-block:1px solid var(--rule)">
+  <div class="wrap">
+    <div class="sec"><h2>1. Which hubs are the bottlenecks?</h2><p>A composite score of betweenness (how many shortest routes pass through a hub), PageRank (how central it is) and its average outgoing delay. My notebook used 50 / 30 / 20. Change the weights to see how robust the ranking is.</p></div>
+    <div class="hubs">
+      <div>
+        <div class="sliders">
+          <div class="sl"><label for="wb">Betweenness <b id="wbv"></b></label><input type="range" id="wb" min="0" max="100" value="50"></div>
+          <div class="sl"><label for="wp">PageRank <b id="wpv"></b></label><input type="range" id="wp" min="0" max="100" value="30"></div>
+          <div class="sl"><label for="wd">Outgoing delay <b id="wdv"></b></label><input type="range" id="wd" min="0" max="100" value="20"></div>
+        </div>
+        <ol class="rank" id="rank" aria-live="polite"></ol>
+        <button class="reset" type="button" id="wreset">Reset to 50 / 30 / 20</button>
+        <div class="contrib">
+          <h3>Five hubs touch 57% of all SLA breaches</h3>
+          <p>Share of the 136,902 breaching segments that start or end at each of the top 5 hubs.</p>
+          <div class="stackbar" id="stack"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+      <figure class="fig">
+        <img src="bottleneck-graph.jpg" alt="Network graph of the top hubs and their corridors. The five bottleneck hubs are drawn large in red." width="1260" height="991" loading="lazy">
+        <figcaption>Original notebook output: the top 5 bottleneck hubs in red, node size by bottleneck score.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+.eta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px;align-items:start}
+.hero-acc{display:grid;grid-template-columns:auto auto auto;gap:8px 20px;align-items:end;justify-content:start}
+.hero-acc .num{font-size:clamp(48px,6vw,80px)}
+.hero-acc .from{color:var(--mute)}
+.hero-acc .to{color:var(--acc)}
+.hero-acc .arr{font-size:32px;color:var(--mute);padding-bottom:10px}
+.hero-acc small{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.mt{width:100%;border-collapse:collapse;margin-top:24px;font-size:15px}
+.mt th,.mt td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left;white-space:normal}
+.mt thead th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink)}
+.mt td.win{color:var(--acc);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.seg button{border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fi{list-style:none;margin:0;padding:0}
+.fi li{display:grid;grid-template-columns:10.5em minmax(0,1fr) 3.4em;gap:12px;align-items:center;padding:5px 0;font-size:14px}
+.fi i{display:block;height:12px;background:var(--soft)}
+.fi i b{display:block;height:100%;background:var(--ink);transition:width .5s ease}
+.fi li.emb i b{background:var(--acc)}
+.fi .v{text-align:right;font-variant-numeric:tabular-nums}
+.fi-note{font-size:14px;color:var(--mute);margin-top:12px}
+@media(max-width:900px){.eta{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>2. Does the network structure improve ETAs?</h2><p>A baseline CatBoost on trip features, against the same model with 32-dimension Node2Vec embeddings of the source and destination hubs. Trained on 104,858 segments and tested on 40,009.</p></div>
+    <div class="eta">
+      <div>
+        <div class="hero-acc"><span class="num from">61.2%</span><span class="arr">→</span><span class="num to">67.1%</span><small>Test predictions within ±15% of the actual time, a 9.6% relative improvement</small></div>
+        <table class="mt">
+          <thead><tr><th>Metric</th><th>Baseline</th><th>Graph-enhanced</th></tr></thead>
+          <tbody>
+            <tr><td>MAE</td><td>39.13 min</td><td class="win">37.16 min</td></tr>
+            <tr><td>RMSE</td><td>96.91 min</td><td class="win">94.59 min</td></tr>
+            <tr><td>R²</td><td>0.9759</td><td class="win">0.9771</td></tr>
+            <tr><td>Within ±15%</td><td>61.23%</td><td class="win">67.10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="seg" role="group" aria-label="Model"><button type="button" data-fi="base" aria-pressed="false">Baseline</button><button type="button" data-fi="graph" aria-pressed="true">Graph-enhanced</button></div>
+        <ul class="fi" id="fi"></ul>
+        <p class="fi-note" id="finote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px 48px;align-items:start}
+.matrix{display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+.matrix .yl{grid-row:1/3;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:13px;color:var(--mute)}
+.matrix .xl{grid-column:2/4;text-align:center;font-size:13px;color:var(--mute);padding-top:4px}
+.q{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;text-align:left;padding:16px;min-height:150px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:border-color .2s,background .2s}
+.q:hover{border-color:var(--ink)}
+.q[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--bg))}
+.q .num{font-size:clamp(34px,3.6vw,48px)}
+.q.hot .num{color:var(--acc)}
+.q .t{font-weight:600;font-size:15px}
+.q .d{font-size:13px;color:var(--mute)}
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split2 .q{min-height:150px;padding:12px}
+.thr{font-size:14px;color:var(--mute);margin-top:12px}
+.tbl{overflow-x:auto}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl thead th{border-bottom:2px solid var(--ink);color:var(--mute);font-weight:600;font-size:13px}
+.tbl h3{font-size:24px;margin-bottom:6px}
+.tbl p{margin:0 0 12px;color:var(--mute);font-size:15px;white-space:normal}
+@media(max-width:900px){.dec{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--soft);border-block:1px solid var(--rule)">
+  <div class="wrap">
+    <div class="sec"><h2>3. Which corridors should change transport mode?</h2><p>Not every delayed corridor is worth converting. A volume-vs-delay matrix over 2,806 corridor and route-type pairs, with thresholds at the 75th percentile of each. Select a box to see the corridors in it.</p></div>
+    <div class="dec">
+      <div>
+        <div class="matrix">
+          <div class="yl">Median delay factor ↑</div>
+          <button type="button" class="q" data-q="mon" aria-pressed="false"><span class="num">595</span><span><span class="t">Monitor / selective fix</span><span class="d" style="display:block">Low volume, high delay</span></span></button>
+          <div class="split2">
+            <button type="button" class="q hot" data-q="ftl" aria-pressed="true"><span class="num">75</span><span><span class="t">Carting → FTL</span><span class="d" style="display:block">High volume, high delay, Carting</span></span></button>
+            <button type="button" class="q" data-q="opt" aria-pressed="false"><span class="num">32</span><span><span class="t">Optimise FTL</span><span class="d" style="display:block">High volume, high delay, already FTL</span></span></button>
+          </div>
+          <button type="button" class="q" data-q="keep" aria-pressed="false" style="grid-column:2/4"><span class="num">2,104</span><span><span class="t">Maintain current mode</span><span class="d" style="display:block">Delay below the 75th percentile</span></span></button>
+          <div class="xl">Low volume ← shipments → high volume</div>
+        </div>
+        <p class="thr">Thresholds: high volume means 44 or more shipments; high delay means a median delay factor of 2.21× or more.</p>
+      </div>
+      <div class="tbl" id="qtbl" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px 56px;align-items:start}
+.calc .res .num{font-size:clamp(56px,8vw,104px);color:var(--acc)}
+.calc .res small{display:block;font-size:15px;color:var(--mute);margin-top:8px}
+.scen{position:relative;height:56px;margin-top:28px;border-top:2px solid var(--ink)}
+.scen .tick{position:absolute;top:-8px;width:2px;height:14px;background:var(--ink)}
+.scen .tl{position:absolute;top:10px;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap;text-align:center}
+.scen .tl b{display:block;color:var(--ink);font-weight:600}
+.scen .me{position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--acc);transform:translateX(-50%);transition:left .3s ease;border:3px solid var(--bg)}
+.ctrls{display:grid;gap:22px}
+.ctrls .sl label{font-size:15px}
+.formula{font-size:14px;color:var(--mute);background:var(--soft);border:1px solid var(--rule);padding:14px 16px;border-radius:8px;line-height:1.7}
+.formula b{color:var(--ink);font-variant-numeric:tabular-nums}
+.caveat{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>4. What is it worth?</h2><p>No cost data came with the dataset, so the memo gives a range of scenarios. Change the assumptions to see where the ₹1.7 Cr estimate comes from.</p></div>
+    <div class="calc">
+      <div class="res">
+        <div class="num" id="sav">₹1.70 Cr</div>
+        <small>estimated annual savings</small>
+        <div class="scen" id="scen" aria-hidden="true"></div>
+      </div>
+      <div class="ctrls">
+        <div class="sl"><label for="cost">Cost per SLA breach <b id="costv"></b></label><input type="range" id="cost" min="25" max="100" step="5" value="50"></div>
+        <div class="sl"><label for="red">Breaches avoided by the interventions <b id="redv"></b></label><input type="range" id="red" min="5" max="30" step="1" value="15"></div>
+        <div class="formula" id="formula"></div>
+        <p class="caveat">Directional, not audited: the cost per breach is an assumption. The memo reports ₹0.85 Cr at ₹25, ₹1.7 Cr at ₹50 and ₹3.4 Cr at ₹100 per breach, all at 15%.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}
+.road div{border-top:4px solid var(--ink);padding-top:14px}
+.road div:first-child{border-color:var(--acc)}
+.road .m{font-size:14px;color:var(--mute)}
+.road h3{font-size:24px;margin:4px 0 8px}
+.road p{margin:0;font-size:15px}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:760px){.road{grid-template-columns:minmax(0,1fr)}.road div{margin-bottom:24px}}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec"><h2>5. Six-month roadmap</h2><p>Three levers, in the order that pays back fastest.</p></div>
+    <div class="road">
+      <div><span class="m">Months 0 to 2</span><h3>Stabilise the bottlenecks</h3><p>Speed up operations at the top 5 hubs, deploy SLA monitoring dashboards, and fix scheduling and congestion.</p></div>
+      <div><span class="m">Months 2 to 4</span><h3>Optimise corridors</h3><p>Convert the 75 priority Carting corridors to FTL, fix the 32 underperforming FTL corridors, and improve fleet use.</p></div>
+      <div><span class="m">Months 4 to 6</span><h3>Deploy ETA intelligence</h3><p>Put the Node2Vec + CatBoost model in production, monitor its accuracy continuously, and use it for proactive planning.</p></div>
+    </div>
+    <p class="foot">Sahil Kumar · Consulting &amp; Analytics Club, IIT Guwahati · May to Jun 2026. Built with Python, pandas, NetworkX, Node2Vec and CatBoost.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const hubs=[
+['IND000000ACB',1.000000,1.000000,0.038315],['IND562132AAA',0.567335,0.841766,0.036514],['IND501359AAE',0.420618,0.767782,0.044483],
+['IND712311AAA',0.411662,0.568698,0.052113],['IND160002AAC',0.250097,0.701785,0.038172],['IND421302AAG',0.316151,0.537039,0.048042],
+['IND131028AAB',0.217216,0.500577,0.048696],['IND411033AAA',0.196406,0.535648,0.040761],['IND209304AAA',0.183262,0.440466,0.045962],
+['IND781018AAB',0.202253,0.402193,0.045003]];
+const base0=hubs.map(h=>h[0]);
+const rank=$('rank');
+rank.innerHTML=hubs.map(h=>`<li data-h="${h[0]}"><span class="p"></span><span class="f">${h[0]}</span><i><b></b></i><span class="s"></span></li>`).join('');
+const rows={};rank.querySelectorAll('li').forEach(li=>rows[li.dataset.h]=li);
+function rerank(){
+  const wb=+$('wb').value,wp=+$('wp').value,wd=+$('wd').value,t=wb+wp+wd||1;
+  $('wbv').textContent=Math.round(wb/t*100)+'%';$('wpv').textContent=Math.round(wp/t*100)+'%';$('wdv').textContent=Math.round(wd/t*100)+'%';
+  const sc=hubs.map(h=>({id:h[0],s:(wb*h[1]+wp*h[2]+wd*h[3])/t})).sort((a,b)=>b.s-a.s);
+  const mx=Math.max(...sc.map(x=>x.s))||1;
+  const h0=rows[sc[0].id].offsetHeight||36;
+  const old={};Object.values(rows).forEach(li=>old[li.dataset.h]=li.getBoundingClientRect().top);
+  sc.forEach((x,i)=>{const li=rows[x.id];rank.appendChild(li);li.classList.toggle('top',i<5);
+    li.querySelector('.p').textContent=i+1;li.querySelector('b').style.width=(x.s/mx*100).toFixed(1)+'%';li.querySelector('.s').textContent=x.s.toFixed(3);
+    const was=base0.indexOf(x.id);li.title=was===i?'Same rank as the notebook':'Notebook rank '+(was+1)});
+  Object.values(rows).forEach(li=>{const d=old[li.dataset.h]-li.getBoundingClientRect().top;if(d){li.style.transition='none';li.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{li.style.transition='';li.style.transform=''})}});
+}
+['wb','wp','wd'].forEach(id=>$(id).addEventListener('input',rerank));
+$('wreset').addEventListener('click',()=>{$('wb').value=50;$('wp').value=30;$('wd').value=20;rerank()});
+rerank();
+
+const contrib=[['IND000000ACB',27.31],['IND562132AAA',14.88],['IND501359AAE',6.04],['IND712311AAA',5.47],['IND160002AAC',3.60]];
+const shades=['var(--acc)','color-mix(in srgb,var(--acc) 78%,var(--ink))','color-mix(in srgb,var(--acc) 55%,var(--ink))','color-mix(in srgb,var(--acc) 35%,var(--ink))','color-mix(in srgb,var(--acc) 18%,var(--ink))'];
+$('stack').innerHTML=contrib.map((c,i)=>`<span style="width:${c[1]}%;background:${shades[i]}" title="${c[0]}: ${c[1]}%">${c[1]>5?c[1].toFixed(1)+'%':''}</span>`).join('')+`<span style="flex:1;background:var(--soft);color:var(--mute)">other hubs</span>`;
+$('legend').innerHTML=contrib.map((c,i)=>`<span><b style="display:inline-block;width:10px;height:10px;background:${shades[i]};margin-right:6px"></b>${c[0]} ${c[1].toFixed(1)}%</span>`).join('');
+
+const FI={base:[['osrm_distance',33.38],['osrm_time',32.80],['cutoff_factor',25.81],['destination_center',2.74],['source_center',2.21],['trip_hour',1.65],['is_cutoff',1.16],['is_weekend',0.16],['route_type',0.09]],
+graph:[['cutoff_factor',35.33],['osrm_distance',23.78],['osrm_time',20.83],['src_emb_29',1.38],['src_emb_10',1.28],['src_emb_31',1.11],['src_emb_16',0.82],['trip_hour',0.73],['src_emb_17',0.72],['src_emb_18',0.70]]};
+const NOTE={base:'Hubs enter only as raw IDs (source_center, destination_center) and carry under 5% of the importance together.',
+graph:'Hub IDs are replaced by 64 embedding features. Embeddings take 7 of the top 10 slots: the model is learning where a hub sits in the network, not just its name.'};
+function fi(k){const mx=FI[k][0][1];$('fi').innerHTML=FI[k].map(([n,v])=>`<li class="${n.includes('emb')?'emb':''}"><span>${n}</span><i><b style="width:${(v/mx*100).toFixed(1)}%"></b></i><span class="v">${v.toFixed(2)}</span></li>`).join('');$('finote').textContent=NOTE[k];
+  document.querySelectorAll('[data-fi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fi===k))}
+document.querySelectorAll('[data-fi]').forEach(b=>b.addEventListener('click',()=>fi(b.dataset.fi)));fi('graph');
+
+const Q={
+ftl:{h:'Convert Carting → FTL: top 10 by volume',p:'High-volume Carting corridors that are chronically slow. These are the 75 upgrades in phase 2.',
+rows:[['IND834002AAB → IND826004AAA',287,2.25,99.7],['IND400072AAB → IND421302AAG',180,2.50,100],['IND834002AAB → IND827013AAA',169,2.71,100],['IND400072AAB → IND401104AAA',155,2.60,99.4],['IND421302AAG → IND401104AAA',155,2.38,100],['IND210501AAB → IND209304AAA',141,2.40,81.6],['IND516115AAA → IND517501AAB',136,2.43,100],['IND400072AAB → IND000000AFT',134,2.35,100],['IND400072AAB → IND400015AAA',118,2.75,100],['IND121004AAB → IND110037AAM',110,2.63,100]]},
+opt:{h:'Optimise existing FTL: top 10 by volume',p:'Already full-truck-load but still slow, so the fix is scheduling and hub dwell time, not a mode change.',
+rows:[['IND712311AAA → IND781018AAB',203,2.35,99.5],['IND472001AAA → IND485001AAC',155,2.25,100],['IND431517AAB → IND411033AAA',152,2.29,100],['IND788026AAC → IND781018AAB',149,2.31,100],['IND845305AAA → IND842001AAA',113,2.67,100],['IND832109AAB → IND834002AAB',106,2.42,100],['IND573201AAB → IND575004AAB',94,2.29,100],['IND781018AAB → IND788026AAC',91,2.59,100],['IND580028AAA → IND403726AAA',87,2.24,100],['IND852139AAB → IND854326AAB',84,2.81,100]]},
+mon:{h:'Monitor / selective intervention',p:'595 corridors are badly delayed but carry too few shipments to justify a fleet change. Watch them, and fix individually only where a high-value customer depends on them. Converting all of them would cost more than it saves.',rows:[]},
+keep:{h:'Maintain current mode',p:'2,104 corridors, about 75% of all corridor and route pairs, sit below the delay threshold. Leaving them alone is the decision that saves the most money.',rows:[]}};
+function q(k){const d=Q[k];document.querySelectorAll('.q').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===k));
+  $('qtbl').innerHTML=`<h3>${d.h}</h3><p>${d.p}</p>`+(d.rows.length?`<table><thead><tr><th>Corridor</th><th>Shipments</th><th>Delay factor</th><th>SLA breach</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2].toFixed(2)}×</td><td>${r[3].toFixed(1)}%</td></tr>`).join('')}</tbody></table>`:'')}
+document.querySelectorAll('.q').forEach(b=>b.addEventListener('click',()=>q(b.dataset.q)));q('ftl');
+
+const BR=136902,DAYS=22,ANN=BR*365/DAYS;
+const scen=$('scen');const sMax=6;
+scen.innerHTML=[[0.85,'Conservative'],[1.7,'Expected'],[3.4,'Aggressive']].map(([v,l])=>`<span class="tick" style="left:${v/sMax*100}%"></span><span class="tl" style="left:${v/sMax*100}%"><b>₹${v} Cr</b>${l}</span>`).join('')+'<span class="me" id="me"></span>';
+function calc(){const c=+$('cost').value,r=+$('red').value;const s=ANN*r/100*c/1e7;
+  $('costv').textContent='₹'+c;$('redv').textContent=r+'%';$('sav').textContent='₹'+s.toFixed(2)+' Cr';
+  $('me').style.left=Math.min(100,s/sMax*100)+'%';
+  $('formula').innerHTML=`<b>136,902</b> breaches in <b>22</b> days × 365 / 22 = <b>${Math.round(ANN).toLocaleString('en-IN')}</b> a year<br>× <b>${r}%</b> avoided × <b>₹${c}</b> per breach = <b>₹${s.toFixed(2)} Cr</b> a year`}
+['cost','red'].forEach(id=>$(id).addEventListener('input',calc));calc();
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>

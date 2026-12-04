@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRNN Text Reader Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a hands-on lab bench for a vision model, opened live in an interview
+   IDEA a CAPTCHA test bench: generate an image, distort it, watch how the model would read it
+   PICTURE the live distorted text image at the top, changing as every augmentation slider moves
+   COLOUR white, ink #101216, vermilion #e63b10 for model output and errors; night #0f0c0b (matches the portfolio)
+   TYPE Sofia Sans Condensed 800 + Instrument Sans, JetBrains Mono for characters and code
+   LAYOUT laptop: image left with sliders right; phone: image, then sliders */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0b);--ink:light-dark(#101216,#f1ede9);--mute:light-dark(#5b6068,#a69f99);--rule:light-dark(#dcdde0,#2c2724);--soft:light-dark(#f5f5f4,#181413);--acc:light-dark(#e63b10,#ff6a40);--ok:light-dark(#0b7a50,#3fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1.03;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.num{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:28px}
+.sec h2{font-size:clamp(28px,3.4vw,42px)}
+.sec p{margin:0;color:var(--mute);max-width:58ch;font-size:15px}
+.soft{background:var(--soft);border-block:1px solid var(--rule)}
+input[type=range]{width:100%;accent-color:var(--acc);height:26px}
+.btn{border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.star{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;margin-top:28px;border-top:2px solid var(--ink)}
+.star div{padding:14px 0 0}
+.star b{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Archivo,"Arial Narrow",sans-serif;color:var(--acc);margin-bottom:6px}
+.star b span{font:600 13px "JetBrains Mono",sans-serif;color:var(--mute)}
+.star p{margin:0;font-size:15px;line-height:1.5}
+@media(max-width:860px){.star{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}}
+@media(max-width:520px){.star{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="brutal">
+/* Theme layer: grid-paper notebook, thick-ruled cards, highlighter, matching the portfolio */
+:root{--bg:light-dark(#f3f0e8,#14130f);--grid:light-dark(#e2ddd1,#24221c);--panel:light-dark(#fbfaf6,#1d1b16);--ink:light-dark(#111111,#f1ede0);--mute:light-dark(#55524a,#a9a392);--rule:light-dark(#cfc9bb,#3a372e);--soft:light-dark(#efece3,#26241e);--acc:light-dark(#d7381f,#ff6a4d);--ok:light-dark(#1f8a4c,#4fd38a);--sh:light-dark(#111111,#000000);--hl:#e4ec3b;--cy:#4cc3f0;--pe:light-dark(#1f5f7a,#3a8fb3)}
+body{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:14px;background-color:var(--bg)!important;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em}
+.num,.fig-num{font-family:Archivo,system-ui,sans-serif!important;font-weight:900!important}
+section.band,header.band{background:transparent!important;border:0!important}
+.band>.wrap{background:var(--panel);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:clamp(20px,3vw,40px)}
+.head h1{font-size:clamp(34px,4.6vw,60px)!important}
+.head h1::before{content:"● Live demo";display:table;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cy);color:#111;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);padding:4px 10px;margin-bottom:18px}
+.sec{border-bottom:3px solid var(--ink)!important}
+.sec h2{display:inline-block;background:var(--hl);color:#111;padding:2px 10px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh)}
+.star b,.kpis{color:inherit}
+.star b{background:var(--hl);color:#111!important;border:2px solid var(--ink);padding:3px 8px;display:inline-flex!important}
+.star b span{color:#111!important}
+.kpis{border-top:3px solid var(--ink)!important}
+input[type=range]{accent-color:var(--pe)!important}
+.btn,.links a,.demo-btn,.reset,.send{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)!important;font-family:Archivo,sans-serif!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.03em;transition:transform .12s,box-shadow .12s!important}
+.btn:hover,.links a:hover,.reset:hover,.send:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)!important}
+.btn:active,.links a:active,.reset:active,.send:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--sh)!important}
+.btn.pri,.links a.pri,.links a:first-child{background:var(--pe)!important;color:#fff!important}
+.seg{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--sh)}
+.seg button{font-family:Archivo,sans-serif!important;font-weight:800;text-transform:uppercase;font-size:13px!important}
+.seg button+button{border-left:3px solid var(--ink)!important}
+.seg button[aria-pressed=true]{background:var(--hl)!important;color:#111!important}
+.presets button,.filters button,.days button,.mgrid button,.qs button,#efil button,#cpre button{border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);transition:transform .1s,box-shadow .1s}
+.presets button:hover,.filters button:hover,.days button:hover,.mgrid button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.presets button[aria-pressed=true],.filters button[aria-pressed=true],.days button[aria-pressed=true],.mgrid button[aria-pressed=true]{background:var(--hl)!important;color:#111!important;border-color:var(--ink)!important}
+select{border:3px solid var(--ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--sh);font-family:"JetBrains Mono",monospace!important}
+.pout,.fout,.vs>div,.stage,.board,.q,.ag .dot,.adet,.story,.rec,.res,.formula,.agcard{border-radius:0!important}
+.pout,.fout,.vs>div{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.q{border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--sh);transition:transform .12s,box-shadow .12s}
+.q:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true]{background:var(--hl)!important;color:#111!important;box-shadow:6px 6px 0 var(--sh)}
+.q[aria-pressed=true] .d{color:#333!important}
+.ag .dot{border-radius:0!important;border:3px solid var(--ink)!important;background:var(--cy);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+.ag:hover .dot{transform:rotate(-10deg) scale(1.08)}
+.ag[aria-pressed=true] .dot{background:var(--hl)!important;color:#111!important}
+.fr{border:2px solid var(--ink)!important;border-radius:0!important}
+.fr.keep{background:var(--hl)!important;color:#111!important}
+.mb i{border:2px solid var(--ink);border-bottom:0}
+.mb[aria-pressed=true] i{background:var(--hl)!important}
+.board{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.stage{border:3px solid var(--ink)!important;box-shadow:5px 5px 0 var(--sh)}
+.tbar{position:sticky;top:12px;z-index:20;margin:12px max(4vw,16px) 0}
+.tbar .in{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 18px;background:var(--panel);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh)}
+.tbar b{font:900 17px Archivo,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar a{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;text-transform:uppercase;background:var(--ink);color:var(--bg);border:3px solid var(--ink);padding:7px 12px;text-decoration:none;box-shadow:3px 3px 0 var(--cy);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.tbar a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cy)}
+.tbar a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--cy)}
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--acc)!important;outline-offset:3px}
+.board .price{white-space:normal!important}
+.board .price small{display:block;margin:8px 0 0!important}
+@media(max-width:700px){.mt,.tbl table,.etab{display:block;overflow-x:auto}}
+@media(max-width:600px){.hero-acc .num{font-size:38px!important}.hero-acc{gap:6px 12px!important}.kpis{grid-template-columns:minmax(0,1fr)!important}.kpis div{border-right:0!important;margin-right:0!important;border-bottom:1px solid var(--rule)}.band>.wrap{padding:16px}.band{padding-left:12px!important;padding-right:12px!important}.tbar{margin:8px 12px 0}.tbar b{font-size:14px}}
+</style>
+<style id="thm-css">
+.thm{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;background:var(--hl,#e4ec3b);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--sh,#111);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
+.thm svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.thm:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--sh,#111)}
+.thm:hover svg{transform:rotate(40deg) scale(1.1)}
+.thm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh,#111)}
+</style>
+</head>
+<body>
+<div class="tbar"><div class="in"><b>Sahil Kumar · CRNN text reader</b><span style="display:flex;gap:10px;align-items:center"><button class="thm" type="button" aria-label="Switch theme"></button><a href="/">← Portfolio</a></span></div></div>
+
+<style>
+.head h1{font-size:clamp(36px,4.8vw,58px);max-width:20ch}
+.head .lede{color:var(--mute);margin:14px 0 0;max-width:66ch;font-size:17px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.links a.pri{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;border-top:2px solid var(--ink)}
+.kpis div{padding:16px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
+.kpis div:last-child{border-right:0}
+.kpis .num{font-size:clamp(34px,4vw,54px)}
+.kpis .hl .num{color:var(--acc)}
+.kpis span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(2){border-right:0}.kpis div{padding-bottom:14px}}
+</style>
+<header class="band head">
+  <div class="wrap">
+    <h1>Reading distorted text with a CRNN trained from scratch</h1>
+    <p class="lede">My Corporate Interactions Group project: read 6-character codes from noisy, warped CAPTCHA-style images. Generate your own image, distort it with my augmentation pipeline, step through CTC decoding, and replay training epoch by epoch.</p>
+    <div class="links">
+      <a class="pri" href="https://drive.google.com/file/d/13V0xa7-Pd-faKnHXxEQOD-rc6R2cne0e/view?usp=sharing" target="_blank" rel="noopener">Notebook ↗</a>
+      <a href="https://drive.google.com/file/d/1DiVS6dVXTBBH-hq9O_uOTkpQCWS0s9o2/view?usp=sharing" target="_blank" rel="noopener">5,000 test predictions (CSV) ↗</a>
+    </div>
+    <div class="star" aria-label="Project summary in STAR format">
+      <div><b>S<span>Situation</span></b><p>Text images distorted by noise, blobs, blur and warping, where off-the-shelf OCR fails.</p></div>
+      <div><b>T<span>Task</span></b><p>Read every 6-character code (A to Z, 0 to 9) with no pretrained weights allowed.</p></div>
+      <div><b>A<span>Action</span></b><p>Built a ResNet-style CNN + 2-layer BiLSTM + CTC loss in PyTorch, trained on 18,000 images with Albumentations, and wrote greedy and beam search decoders.</p></div>
+      <div><b>R<span>Result</span></b><p>0.19% character error rate and 98.95% exact match on 2,000 held-out images: 21 mistakes, mostly 6 read as G.</p></div>
+    </div>
+    <div class="kpis">
+      <div class="hl"><div class="num">98.95%</div><span>exact match on 2,000 validation images</span></div>
+      <div><div class="num">0.19%</div><span>character error rate (Levenshtein)</span></div>
+      <div><div class="num">5.18M</div><span>parameters, all trained from scratch</span></div>
+      <div><div class="num">25</div><span>best epoch of 30, on an NVIDIA T1000</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.stage{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:12px}
+.stage canvas{display:block;width:100%;height:auto;image-rendering:auto}
+.stage .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;color:#101216}
+.stage .lbl span{font-size:13px;color:#5b6068}
+.stage .lbl b{font:500 26px "JetBrains Mono",monospace;letter-spacing:.12em}
+.orig{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-size:13px;color:var(--mute)}
+.orig canvas{width:160px;height:auto;border:1px solid var(--rule);border-radius:4px;background:#fff}
+.labbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.augs{display:grid;gap:14px}
+.aug{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.aug label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.aug label b{font-variant-numeric:tabular-nums;font-weight:500;color:var(--mute);white-space:nowrap}
+.aug small{font-size:12px;color:var(--mute)}
+.aug small code{font-family:"JetBrains Mono",monospace;font-size:12px}
+.policy{display:flex;align-items:center;gap:10px;font-size:15px;padding:12px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--soft)}
+.policy input{width:20px;height:20px;accent-color:var(--acc)}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>1. Augmentation lab</h2><p>Each slider is one step of my Albumentations training pipeline. Training images got random amounts of each, so the model learned to ignore distortion. "Random like training" applies them with the same probabilities I used.</p></div>
+    <div class="lab">
+      <div>
+        <div class="stage">
+          <canvas id="cv" width="512" height="128" aria-label="Generated distorted text image"></canvas>
+          <div class="lbl"><span>Label</span><b id="lab"></b></div>
+        </div>
+        <div class="orig"><canvas id="cv0" width="256" height="64" aria-hidden="true"></canvas><span>The clean image before augmentation. The black blob inverting the text is part of the dataset's own distortion.</span></div>
+        <div class="labbtn">
+          <button class="btn pri" type="button" id="newimg">New image</button>
+          <button class="btn" type="button" id="rand">Random like training</button>
+          <button class="btn" type="button" id="clean">Clear distortions</button>
+          <button class="btn" type="button" id="hard">Push it too far</button>
+        </div>
+      </div>
+      <div class="augs" id="augs"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ctc{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.frames{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+.fr{border:1px solid var(--rule);background:var(--bg);color:inherit;border-radius:6px;font:500 18px "JetBrains Mono",monospace;padding:12px 0;cursor:pointer;min-height:48px;transition:background .25s,color .25s,opacity .25s,transform .25s}
+.fr:hover{border-color:var(--ink)}
+.fr.blank{color:var(--mute)}
+.fr.step1.dup{opacity:.25;transform:translateY(6px)}
+.fr.step2.blank{opacity:.2;transform:translateY(6px)}
+.fr.keep{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.out{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 20px;border-top:2px solid var(--ink);padding-top:14px}
+.out .mono{font-size:clamp(34px,5vw,52px);letter-spacing:.14em;color:var(--acc)}
+.out span{font-size:15px;color:var(--mute)}
+.out .tick{font-weight:600}
+.expl{font-size:15px;margin:0;max-width:78ch}
+@media(max-width:600px){.fr{font-size:13px;padding:8px 0;min-height:40px}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>2. How CTC turns frames into text</h2><p>The model outputs a character, or a blank "–", for each vertical slice of the image (64 slices in my model; 20 here for clarity). CTC decoding merges repeats, then drops blanks. Click any frame to change it.</p></div>
+    <div class="ctc">
+      <div class="presets" id="cpre">
+        <button type="button" data-c="A99R4D" aria-pressed="true">A99R4D: double letters</button>
+        <button type="button" data-c="38NHJ5" aria-pressed="false">38NHJ5</button>
+        <button type="button" data-c="K6HERM" aria-pressed="false">K6HERM: the 6 vs G mistake</button>
+      </div>
+      <div class="tl"><span>Left of image</span><span>Right of image</span></div>
+      <div class="frames" id="frames"></div>
+      <div class="steps">
+        <button class="btn pri" type="button" id="cstep">Step 1: merge repeats</button>
+        <button class="btn" type="button" id="creset">Reset</button>
+        <span id="chint" style="font-size:14px;color:var(--mute)"></span>
+      </div>
+      <div class="out" aria-live="polite"><span>Decoded</span><b class="mono" id="cout"></b><span class="tick" id="ctick"></span></div>
+      <p class="expl" id="cexpl"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.train{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.fig{position:relative;height:340px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px "JetBrains Mono",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px}
+.tctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.tctl input{flex:1;min-width:160px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ep h3{font-size:clamp(30px,3.4vw,44px)}
+.ep .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:16px}
+.ep .grid div{border-top:1px solid var(--rule);padding-top:8px}
+.ep .grid .num{font-size:34px}
+.ep .grid span{display:block;font-size:13px;color:var(--mute)}
+.ep .story{margin-top:16px;padding:14px 16px;background:var(--bg);border-left:4px solid var(--acc);font-size:15px}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+@media(max-width:900px){.train{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>3. Replay training, epoch by epoch</h2><p>The real log from my notebook. Press play and watch the model learn nothing for 14 epochs, then learn almost everything in 4.</p></div>
+    <div class="train">
+      <div>
+        <div class="seg" role="group" aria-label="Metric"><button type="button" data-k="acc" aria-pressed="true">Exact match</button><button type="button" data-k="cer" aria-pressed="false">Character error</button><button type="button" data-k="loss" aria-pressed="false">CTC loss</button></div>
+        <div class="fig" id="fig"></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Train</span><span><i style="background:var(--acc)"></i>Validation</span></div>
+        <div class="tctl"><button class="btn pri" type="button" id="play">Play</button><input type="range" id="ep" min="1" max="30" value="25" aria-label="Epoch"></div>
+      </div>
+      <div class="ep" aria-live="polite">
+        <h3 id="eph"></h3>
+        <div class="grid">
+          <div><div class="num" id="eva"></div><span>validation exact match</span></div>
+          <div><div class="num" id="evc"></div><span>validation character error</span></div>
+          <div><div class="num" id="eta"></div><span>train exact match</span></div>
+          <div><div class="num" id="evl"></div><span>validation CTC loss</span></div>
+        </div>
+        <div class="story" id="story"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.err{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.etab{width:100%;border-collapse:collapse}
+.etab th,.etab td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+.etab thead th{border-bottom:2px solid var(--ink);color:var(--mute);font-size:13px;font-weight:600}
+.etab td.m{font:500 17px "JetBrains Mono",monospace;letter-spacing:.08em}
+.etab td.m em{font-style:normal;background:var(--acc);color:#fff;border-radius:3px;padding:0 2px}
+.etab td.d{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.cbars{margin-top:8px}
+.cbars div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 7em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.cbars .c{font:500 20px "JetBrains Mono",monospace}
+.cbars i{display:block;height:16px;background:var(--soft)}
+.cbars i b{display:block;height:100%;background:var(--ink)}
+.cbars div:first-child i b{background:var(--acc)}
+.cbars .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.err h3{font-size:24px;margin-bottom:6px}
+.err p{font-size:15px;margin:0 0 12px}
+.sample{margin-top:24px}
+.sample img{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#fff}
+.sample figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+@media(max-width:900px){.err{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>4. Where it still fails</h2><p>21 of 2,000 validation images were wrong. Filter them by type. Almost all are one character off, and most are the same confusion.</p></div>
+    <div class="err">
+      <div>
+        <div class="filters" id="efil">
+          <button type="button" data-f="all" aria-pressed="true">All 20 shown</button>
+          <button type="button" data-f="6G" aria-pressed="false">6 → G</button>
+          <button type="button" data-f="89" aria-pressed="false">6 or 8 → 9</button>
+          <button type="button" data-f="other" aria-pressed="false">Other</button>
+          <button type="button" data-f="noise" aria-pressed="false">Label noise</button>
+        </div>
+        <div style="overflow-x:auto"><table class="etab"><thead><tr><th>True label</th><th>Model read</th><th>Edits</th></tr></thead><tbody id="etb"></tbody></table></div>
+      </div>
+      <div>
+        <h3>The character "6" causes most errors</h3>
+        <p>Error rate per character, out of every time it appears in the validation labels. 6 is wrong 12 times in 414, usually read as G, whose curve looks the same when the top stroke is noisy.</p>
+        <div class="cbars" id="cbars"></div>
+        <p style="margin-top:14px"><b>Fix I'd try next:</b> oversample 6/G pairs during training, or add a small 6-vs-G classifier on just those frames. Beam search didn't help here (greedy and beam both scored 0.19%), so the cheaper greedy decoder is the right default.</p>
+        <figure class="sample"><img src="val-predictions.jpg" alt="Eight validation images with their true and predicted labels, all correct" width="1589" height="483" loading="lazy"><figcaption>Original notebook output: validation images with true and predicted labels.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.arch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.arch button{border:0;border-top:4px solid var(--rule);background:none;color:inherit;font:inherit;text-align:left;padding:14px 14px 10px 0;cursor:pointer;transition:border-color .2s}
+.arch button[aria-pressed=true]{border-color:var(--acc)}
+.arch button b{display:block;font:800 22px Archivo,sans-serif}
+.arch button span{font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+.adet{margin-top:18px;padding:16px 18px;background:var(--soft);border-radius:8px;font-size:15px;min-height:4.5em}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:760px){.arch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>5. The architecture</h2><p>Click each stage for what it does and the tensor shape it outputs.</p></div>
+    <div class="arch" id="arch"></div>
+    <div class="adet" id="adet" aria-live="polite"></div>
+    <p class="foot">Sahil Kumar · Corporate Interactions Group, IIT Roorkee · May to Jun 2026 · PyTorch, Albumentations, editdistance. Training: AdamW (lr 3e-4), cosine annealing with warm restarts, gradient clipping at 5, batch 64.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+let seed=Date.now()%2147483647||7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+
+/* ---------- 1. augmentation lab ---------- */
+const A=[
+{k:'noise',l:'Gaussian noise',min:0,max:80,v:0,u:'',code:'GaussNoise(var_limit=(10,50)), p=0.5'},
+{k:'blur',l:'Blur',min:0,max:3,step:.1,v:0,u:'px',code:'MotionBlur / GaussianBlur(3), p=0.4'},
+{k:'bright',l:'Brightness',min:-40,max:40,v:0,u:'%',code:'RandomBrightnessContrast(0.2), p=0.4'},
+{k:'contrast',l:'Contrast',min:-40,max:40,v:0,u:'%',code:'RandomBrightnessContrast(0.2), p=0.4'},
+{k:'rot',l:'Rotation',min:-15,max:15,step:.5,v:0,u:'°',code:'ShiftScaleRotate(rotate=3°), p=0.4'},
+{k:'shift',l:'Shift',min:-15,max:15,v:0,u:'%',code:'ShiftScaleRotate(shift=0.05), p=0.4'},
+{k:'elastic',l:'Elastic warp',min:0,max:12,step:.5,v:0,u:'',code:'ElasticTransform(alpha=20, sigma=5), p=0.3'}];
+$('augs').innerHTML=A.map(a=>`<div class="aug"><label for="a_${a.k}">${a.l} <b id="v_${a.k}"></b></label><input type="range" id="a_${a.k}" min="${a.min}" max="${a.max}" step="${a.step||1}" value="${a.v}"><small><code>${a.code}</code></small></div>`).join('');
+const cv0=$('cv0'),c0=cv0.getContext('2d'),cv=$('cv'),cx=cv.getContext('2d');
+const tmp=document.createElement('canvas');tmp.width=256;tmp.height=64;const tx=tmp.getContext('2d',{willReadFrequently:true});
+let label='',warpSeed=1;
+function makeBase(){
+  label=Array.from({length:6},()=>AL[ri(0,35)]).join('');warpSeed=rnd()*100;
+  c0.fillStyle='#fff';c0.fillRect(0,0,256,64);
+  c0.fillStyle='#000';for(let i=0;i<260;i++){c0.globalAlpha=.25+rnd()*.6;c0.fillRect(rnd()*256,rnd()*64,rnd()<.8?1:2,1)}
+  c0.globalAlpha=1;let x=14+ri(0,24);
+  c0.textBaseline='alphabetic';
+  for(const ch of label){const sz=ri(24,30);c0.font=`600 ${sz}px Arial, Helvetica, sans-serif`;const y=ri(30,52);c0.fillText(ch,x,y);x+=c0.measureText(ch).width+ri(2,9)}
+  c0.globalCompositeOperation='difference';c0.fillStyle='#fff';c0.beginPath();
+  c0.ellipse(ri(70,190),ri(24,46),ri(40,62),ri(18,30),(rnd()-.5)*.6,0,Math.PI*2);c0.fill();c0.globalCompositeOperation='source-over';
+  $('lab').textContent=label;render();
+}
+function val(k){return +$('a_'+k).value}
+function render(){
+  A.forEach(a=>$('v_'+a.k).textContent=(+val(a.k)).toFixed(a.step&&a.step<1?1:0)+a.u);
+  tx.save();tx.fillStyle='#fff';tx.fillRect(0,0,256,64);
+  tx.translate(128+val('shift')/100*256,32);tx.rotate(val('rot')*Math.PI/180);tx.translate(-128,-32);
+  tx.filter=val('blur')>0?`blur(${val('blur')}px)`:'none';tx.drawImage(cv0,0,0);tx.restore();tx.filter='none';
+  let im=tx.getImageData(0,0,256,64);const d=im.data;
+  const el=val('elastic');
+  if(el>0){const src=new Uint8ClampedArray(d);const s=warpSeed;
+    for(let y=0;y<64;y++)for(let x=0;x<256;x++){
+      const dx=el*(Math.sin(y/7+s)+.6*Math.sin((x+y)/11+s*2)),dy=el*.6*(Math.sin(x/9+s*3)+.5*Math.cos((x-y)/13+s));
+      const sx=Math.min(255,Math.max(0,Math.round(x+dx))),sy=Math.min(63,Math.max(0,Math.round(y+dy)));
+      const o=(y*256+x)*4,p=(sy*256+sx)*4;d[o]=src[p];d[o+1]=src[p+1];d[o+2]=src[p+2]}}
+  const b=val('bright')/100*255,c=1+val('contrast')/100,n=val('noise');
+  for(let i=0;i<d.length;i+=4){let v=(d[i]-128)*c+128+b;if(n)v+=(rnd()+rnd()+rnd()-1.5)*n;v=v<0?0:v>255?255:v;d[i]=d[i+1]=d[i+2]=v}
+  tx.putImageData(im,0,0);
+  cx.imageSmoothingEnabled=true;cx.drawImage(tmp,0,0,512,128);
+}
+A.forEach(a=>$('a_'+a.k).addEventListener('input',render));
+const setAll=f=>{A.forEach(a=>{$('a_'+a.k).value=f(a)});render()};
+$('newimg').addEventListener('click',makeBase);
+$('clean').addEventListener('click',()=>setAll(()=>0));
+$('rand').addEventListener('click',()=>setAll(a=>{const r=x=>(rnd()*2-1)*x;
+  return a.k==='noise'?(rnd()<.5?ri(10,50):0):a.k==='blur'?(rnd()<.4?1:0):a.k==='bright'||a.k==='contrast'?(rnd()<.4?Math.round(r(20)):0):a.k==='rot'?(rnd()<.4?r(3).toFixed(1):0):a.k==='shift'?(rnd()<.4?Math.round(r(5)):0):(rnd()<.3?5:0)}));
+$('hard').addEventListener('click',()=>setAll(a=>({noise:75,blur:2.4,bright:-25,contrast:-35,rot:12,shift:9,elastic:11})[a.k]));
+makeBase();
+
+/* ---------- 2. CTC ---------- */
+const N=20;
+const CP={A99R4D:'AA-99-9-RR-44-D-----',"38NHJ5":'-33-8-NN-HH-J-55----',K6HERM:'-KK-GG-HH-E-RR-MM---'};
+const EXPL={A99R4D:'The blank between the two 9s is what lets CTC output a double letter. Click that blank and change it to 9: the decoded text loses a 9.',
+"38NHJ5":'Each character spans one or two frames. Repeats like "33" merge into one 3. Try clicking a blank to make it a letter and see a wrong character appear.',
+K6HERM:'A real mistake from my validation set: the frames for "6" fired as G, so the model read KGHERM. Click the G frames and change them to 6 to fix it.'};
+let cur='A99R4D',fr=[],step=0;
+const CLS='-'+AL;
+$('frames').style.setProperty('--n',N);
+function loadC(k){cur=k;fr=CP[k].split('');step=0;document.querySelectorAll('#cpre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));$('cexpl').textContent=EXPL[k];drawC()}
+function decode(){let out='',prev='';for(const c of fr){if(c!=='-'&&c!==prev)out+=c;prev=c}return out}
+function drawC(){
+  $('frames').innerHTML=fr.map((c,i)=>{const dup=i>0&&fr[i-1]===c;const cls=['fr',c==='-'?'blank':'',dup?'dup':'',step>=1?'step1':'',step>=2?'step2':'',step>=2&&c!=='-'&&!dup?'keep':''].join(' ');
+    return `<button type="button" class="${cls}" data-i="${i}" aria-label="Frame ${i+1}: ${c==='-'?'blank':c}">${c==='-'?'–':c}</button>`}).join('');
+  const out=decode();$('cout').textContent=step>=2?out:step===1?'merging…':'';
+  $('ctick').textContent=step>=2?(out===cur?'✓ matches '+cur:'✗ should be '+cur):'';$('ctick').style.color=out===cur?'var(--ok)':'var(--acc)';
+  $('cstep').textContent=step===0?'Step 1: merge repeats':step===1?'Step 2: drop blanks':'Decoded';$('cstep').disabled=step>=2;
+  $('chint').textContent=step===0?'Click a frame to cycle its character.':step===1?'Faded frames repeat the one before.':'';
+}
+$('frames').addEventListener('click',e=>{const b=e.target.closest('.fr');if(!b)return;const i=+b.dataset.i;const cur2=fr[i];
+  const opts=['-',...new Set([...cur.replace(/[^A-Z0-9]/g,''),'6','G','9'])];const j=(opts.indexOf(cur2)+1)%opts.length;fr[i]=opts[j];step=2;drawC()});
+$('cstep').addEventListener('click',()=>{step=Math.min(2,step+1);drawC()});
+$('creset').addEventListener('click',()=>loadC(cur));
+document.querySelectorAll('#cpre button').forEach(b=>b.addEventListener('click',()=>loadC(b.dataset.c)));
+loadC('A99R4D');
+
+/* ---------- 3. training replay ---------- */
+const H=[[1,4.0573,1.0065,0,3.5796,0.9489,0],[2,3.5807,0.9468,0,3.5643,0.938,0],[3,3.5743,0.9471,0,3.5619,0.9578,0],[4,3.5718,0.9481,0,3.5602,0.9372,0],[5,3.5713,0.9489,0,3.5582,0.9473,0],[6,3.5698,0.9477,0,3.5575,0.9413,0],[7,3.5697,0.9466,0,3.558,0.9671,0],[8,3.5692,0.9482,0,3.5574,0.9661,0],[9,3.5686,0.945,0,3.5566,0.9543,0],[10,3.5682,0.9465,0,3.5568,0.9668,0],[11,3.5676,0.9449,0,3.5547,0.9343,0],[12,3.5607,0.939,0,3.5267,0.9341,0],[13,3.4642,0.9237,0,3.3274,0.9097,0],[14,3.0818,0.866,0,2.8388,0.8422,0],[15,2.3324,0.7078,0.0013,1.4036,0.479,0.011],[16,0.9538,0.2484,0.198,0.4824,0.0846,0.5655],[17,0.4651,0.0759,0.6339,0.2628,0.0255,0.856],[18,0.308,0.0378,0.8107,0.1586,0.0071,0.9585],[19,0.2486,0.0278,0.8611,0.1303,0.005,0.971],[20,0.2226,0.0237,0.8783,0.1219,0.0042,0.9765],[21,0.171,0.0324,0.8529,0.1657,0.0462,0.754],[22,0.0684,0.0139,0.9332,0.0187,0.0032,0.982],[23,0.04,0.0089,0.9561,0.0346,0.0096,0.9455],[24,0.0347,0.008,0.9601,0.0263,0.0057,0.967],[25,0.0266,0.0061,0.9694,0.0073,0.0019,0.9895],[26,0.0235,0.0054,0.9717,0.0099,0.002,0.989],[27,0.0323,0.0074,0.9643,0.0133,0.0037,0.979],[28,0.0256,0.0058,0.9713,0.116,0.0252,0.859],[29,0.0227,0.0055,0.9723,0.0098,0.003,0.9835],[30,0.0432,0.0106,0.9469,0.1715,0.0347,0.8295]];
+const MET={acc:{tr:3,va:6,max:1,fmt:v=>(v*100).toFixed(0)+'%'},cer:{tr:2,va:5,max:1.05,fmt:v=>(v*100).toFixed(0)+'%'},loss:{tr:1,va:4,max:4.2,fmt:v=>v.toFixed(1)}};
+let mk='acc',ep=25,timer=null;
+const s=document.createElementNS('http://www.w3.org/2000/svg','svg');$('fig').appendChild(s);
+function story(e){return e<=11?'Stuck. The model outputs almost only blanks, the easiest way to lower CTC loss early on. Loss is flat at about 3.56 and no image is read correctly.':
+  e<=14?'Breaking out. The CNN starts finding character shapes and loss begins to fall, but whole codes still aren\'t right.':
+  e<=17?'The breakthrough. Validation exact match jumps from 1% to 86% in three epochs, once the BiLSTM learns to align frames with characters.':
+  e===21?'A wobble: validation accuracy dips to 75%. A warm restart of the learning rate shakes the model out of its minimum, and it recovers the next epoch.':
+  e===25?'Best epoch: 98.95% exact match and 0.19% character error. This checkpoint was saved and used for the 5,000 test predictions.':
+  e>=28?'Validation gets noisy again (86% and 83% at epochs 28 and 30) while training stays high. Saving the best checkpoint, not the last, protected the result.':
+  'Fine-tuning. Validation exact match stays in the 94 to 98% range as the error rate falls below 1%.'}
+function drawT(){const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const m=MET[mk],l=46,r=14,t=12,b=30;
+  const X=e=>l+(e-1)/29*(W-l-r),Y=v=>t+(1-v/m.max)*(Hh-t-b);
+  const line=(k,upto)=>H.slice(0,upto).map((h,i)=>(i?'L':'M')+X(h[0]).toFixed(1)+' '+Y(h[k]).toFixed(1)).join('');
+  const ticks=(mk==='loss'?[0,1,2,3,4]:[0,.25,.5,.75,1]).map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${m.fmt(v)}</text>`).join('');
+  const xt=[1,5,10,15,20,25,30].filter(e=>W>520||e%10===0||e===1||e===25).map(e=>`<text x="${X(e)}" y="${Hh-8}" text-anchor="middle">${e}</text>`).join('');
+  const h=H[ep-1];
+  s.innerHTML=`${ticks}${xt}<rect x="${X(1)}" y="${t}" width="${X(14)-X(1)}" height="${Hh-t-b}" fill="var(--rule)" opacity=".35"/><text x="${(X(1)+X(14))/2}" y="${t+18}" text-anchor="middle">plateau</text>
+  <line x1="${X(25)}" x2="${X(25)}" y1="${t}" y2="${Hh-b}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${X(25)-6}" y="${t+18}" text-anchor="end">best</text>
+  <path d="${line(m.tr,ep)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="${line(m.va,ep)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+  <circle cx="${X(ep)}" cy="${Y(h[m.va])}" r="6" fill="var(--acc)" stroke="var(--soft)" stroke-width="3"/><circle cx="${X(ep)}" cy="${Y(h[m.tr])}" r="5" fill="var(--ink)" stroke="var(--soft)" stroke-width="3"/>`;
+  $('eph').textContent='Epoch '+ep;$('eva').textContent=(h[6]*100).toFixed(2)+'%';$('evc').textContent=(h[5]*100).toFixed(2)+'%';$('eta').textContent=(h[3]*100).toFixed(1)+'%';$('evl').textContent=h[4].toFixed(3);$('story').textContent=story(ep)}
+$('ep').addEventListener('input',e=>{ep=+e.target.value;drawT()});
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{mk=b.dataset.k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawT()}));
+$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return}
+  if(ep>=30)ep=0;$('play').textContent='Pause';timer=setInterval(()=>{ep++;$('ep').value=ep;drawT();if(ep>=30){clearInterval(timer);timer=null;$('play').textContent='Replay'}},matchMedia('(prefers-reduced-motion: reduce)').matches?60:380)});
+const ro=new ResizeObserver(drawT);ro.observe(s);drawT();
+
+/* ---------- 4. errors ---------- */
+const E=[['04-Mar-54','4MAR54',3],['C96BQD','C9GBQD',1],['Z8YQXC','Z9YQXC',1],['7D46KY','7D4GKY',1],['V6EP2G','V6EP2C',1],['2Z6P8E','2Z9P8E',1],['K6HERM','KGHERM',1],['6YJNX9','GYJNX9',1],['KHF86G','KHF8GG',1],['KWKEFM','KWKEEM',1],['3E46NJ','3E4GNJ',1],['RJ3YJE','RJ3YJB',1],['B6JS2Z','BGJS2Z',1],['3T5JY6','3T5JYG',1],['X6PNPQ','XGPNPQ',1],['N4XF6Y','N4XFGY',1],['UJG65B','UJC65B',1],['E8BPUH','E9BPUH',1],['TF7G6M','TF7G9M',1],['4W6NK2','4W6NX2',1]];
+const typ=([g,p])=>g.length!==6?'noise':[...g].some((c,i)=>c==='6'&&p[i]==='G')?'6G':[...g].some((c,i)=>(c==='6'||c==='8')&&p[i]==='9')?'89':'other';
+function mark(g,p){if(g.length!==p.length)return p;return [...p].map((c,i)=>c!==g[i]?`<em>${c}</em>`:c).join('')}
+function etab(f){document.querySelectorAll('#efil button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
+  const rows=E.filter(e=>f==='all'||typ(e)===f);
+  $('etb').innerHTML=rows.map(([g,p,d])=>`<tr><td class="m">${g}</td><td class="m">${mark(g,p)}</td><td class="d">${d}</td></tr>`).join('')+(f==='noise'?'<tr><td colspan="3" style="white-space:normal;font-size:14px;color:var(--mute)">A date in a dataset of 6-character codes: a bad label, not a model error. 2 of 20,000 training labels had the wrong length.</td></tr>':'')}
+const counts={all:E.length};E.forEach(e=>counts[typ(e)]=(counts[typ(e)]||0)+1);
+document.querySelectorAll('#efil button').forEach(b=>{const f=b.dataset.f;if(f!=='all')b.textContent+=` (${counts[f]||0})`;b.addEventListener('click',()=>etab(f))});etab('all');
+const CB=[['6',0.029,414],['G',0.005,394],['F',0.005,398],['8',0.005,401],['K',0.003,368],['E',0.003,392]];
+$('cbars').innerHTML=CB.map(([c,r,n])=>`<div><span class="c">${c}</span><i><b style="width:${(r/0.029*100).toFixed(1)}%"></b></i><span class="v">${(r*100).toFixed(1)}% of ${n}</span></div>`).join('');
+
+/* ---------- 5. architecture ---------- */
+const AR=[['Input','1 × 64 × 256','A grayscale image resized to 64 × 256 and normalised to mean 0.5, std 0.5.'],
+['CNN','256 × 1 × 64','Four stages of convolutions with residual blocks and pooling. Height is pooled away while width is kept, so each of the 64 columns becomes a time step that "looks at" one vertical slice.'],
+['BiLSTM × 2','64 × 512','Two bidirectional LSTM layers, 256 hidden units each way. Reading left-to-right and right-to-left helps with characters that overlap or are cut by the blob.'],
+['Linear','64 × 37','Projects each time step onto 37 classes: 26 letters, 10 digits and the CTC blank.'],
+['CTC','6 characters','Training uses CTC loss, so no per-character position labels are needed. Inference merges repeats and drops blanks (section 2), with greedy or beam search (width 5).']];
+$('arch').innerHTML=AR.map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="false"><b>${a[0]}</b><span>${a[1]}</span></button>`).join('');
+function ar(i){document.querySelectorAll('#arch button').forEach((b,k)=>b.setAttribute('aria-pressed',k<=i));$('adet').innerHTML=`<b>${AR[i][0]}</b> · <span class="mono" style="font-size:14px">${AR[i][1]}</span><br>${AR[i][2]}`}
+document.querySelectorAll('#arch button').forEach(b=>b.addEventListener('click',()=>ar(+b.dataset.a)));ar(1);
+}
+</script>
+<script id="thm-js">
+(()=>{const r=document.documentElement,K='sk-theme';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+let t=null;try{t=localStorage.getItem(K)}catch(e){}
+if(t==='dark'||t==='light')r.dataset.theme=t;
+const cur=()=>r.dataset.theme==='dark'||r.dataset.theme==='light'?r.dataset.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=d?SUN:MOON;const l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l})};
+paint();
+document.querySelectorAll('.thm').forEach(b=>b.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}paint()}));
+new MutationObserver(paint).observe(r,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paint);
+})();
+</script>
+</body>
+</html>
