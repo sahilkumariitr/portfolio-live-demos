@@ -188,144 +188,6 @@ html{scroll-padding-top:96px}
 </section>
 
 <style>
-.ctc{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
-.presets{display:flex;flex-wrap:wrap;gap:8px}
-.presets button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
-.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.frames{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
-.fr{border:1px solid var(--rule);background:var(--bg);color:inherit;border-radius:6px;font:500 18px "JetBrains Mono",monospace;padding:12px 0;cursor:pointer;min-height:48px;transition:background .25s,color .25s,opacity .25s,transform .25s}
-.fr:hover{border-color:var(--ink)}
-.fr.blank{color:var(--mute)}
-.fr.step1.dup{opacity:.25;transform:translateY(6px)}
-.fr.step2.blank{opacity:.2;transform:translateY(6px)}
-.fr.keep{background:var(--acc);color:#fff;border-color:var(--acc)}
-.tl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
-.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.out{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 20px;border-top:2px solid var(--ink);padding-top:14px}
-.out .mono{font-size:clamp(34px,5vw,52px);letter-spacing:.14em;color:var(--acc)}
-.out span{font-size:15px;color:var(--mute)}
-.out .tick{font-weight:600}
-.expl{font-size:15px;margin:0;max-width:78ch}
-@media(max-width:600px){.fr{font-size:13px;padding:8px 0;min-height:40px}}
-</style>
-<section class="band">
-  <div class="wrap">
-    <div class="sec"><h2>2. How CTC turns frames into text</h2><p>The model outputs a character, or a blank "–", for each vertical slice of the image (64 slices in my model; 20 here for clarity). CTC decoding merges repeats, then drops blanks. Click any frame to change it.</p></div>
-    <div class="ctc">
-      <div class="presets" id="cpre">
-        <button type="button" data-c="A99R4D" aria-pressed="true">A99R4D: double letters</button>
-        <button type="button" data-c="38NHJ5" aria-pressed="false">38NHJ5</button>
-        <button type="button" data-c="K6HERM" aria-pressed="false">K6HERM: the 6 vs G mistake</button>
-      </div>
-      <div class="tl"><span>Left of image</span><span>Right of image</span></div>
-      <div class="frames" id="frames"></div>
-      <div class="steps">
-        <button class="btn pri" type="button" id="cstep">Step 1: merge repeats</button>
-        <button class="btn" type="button" id="creset">Reset</button>
-        <span id="chint" style="font-size:14px;color:var(--mute)"></span>
-      </div>
-      <div class="out" aria-live="polite"><span>Decoded</span><b class="mono" id="cout"></b><span class="tick" id="ctick"></span></div>
-      <p class="expl" id="cexpl"></p>
-    </div>
-  </div>
-</section>
-
-<style>
-.train{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px 48px;align-items:start}
-.fig{position:relative;height:340px}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.fig svg text{font:13px "JetBrains Mono",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px}
-.tctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
-.tctl input{flex:1;min-width:160px}
-.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
-.seg button+button{border-left:1px solid var(--ink)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.ep h3{font-size:clamp(30px,3.4vw,44px)}
-.ep .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:16px}
-.ep .grid div{border-top:1px solid var(--rule);padding-top:8px}
-.ep .grid .num{font-size:34px}
-.ep .grid span{display:block;font-size:13px;color:var(--mute)}
-.ep .story{margin-top:16px;padding:14px 16px;background:var(--bg);border-left:4px solid var(--acc);font-size:15px}
-.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:6px}
-.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
-@media(max-width:900px){.train{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band soft">
-  <div class="wrap">
-    <div class="sec"><h2>3. Replay training, epoch by epoch</h2><p>The real log from my notebook. Press play and watch the model learn nothing for 14 epochs, then learn almost everything in 4.</p></div>
-    <div class="train">
-      <div>
-        <div class="seg" role="group" aria-label="Metric"><button type="button" data-k="acc" aria-pressed="true">Exact match</button><button type="button" data-k="cer" aria-pressed="false">Character error</button><button type="button" data-k="loss" aria-pressed="false">CTC loss</button></div>
-        <div class="fig" id="fig"></div>
-        <div class="legend"><span><i style="background:var(--ink)"></i>Train</span><span><i style="background:var(--acc)"></i>Validation</span></div>
-        <div class="tctl"><button class="btn pri" type="button" id="play">Play</button><input type="range" id="ep" min="1" max="30" value="25" aria-label="Epoch"></div>
-      </div>
-      <div class="ep" aria-live="polite">
-        <h3 id="eph"></h3>
-        <div class="grid">
-          <div><div class="num" id="eva"></div><span>validation exact match</span></div>
-          <div><div class="num" id="evc"></div><span>validation character error</span></div>
-          <div><div class="num" id="eta"></div><span>train exact match</span></div>
-          <div><div class="num" id="evl"></div><span>validation CTC loss</span></div>
-        </div>
-        <div class="story" id="story"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<style>
-.err{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.filters button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
-.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.etab{width:100%;border-collapse:collapse}
-.etab th,.etab td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
-.etab thead th{border-bottom:2px solid var(--ink);color:var(--mute);font-size:13px;font-weight:600}
-.etab td.m{font:500 17px "JetBrains Mono",monospace;letter-spacing:.08em}
-.etab td.m em{font-style:normal;background:var(--acc);color:#fff;border-radius:3px;padding:0 2px}
-.etab td.d{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
-.cbars{margin-top:8px}
-.cbars div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 7em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
-.cbars .c{font:500 20px "JetBrains Mono",monospace}
-.cbars i{display:block;height:16px;background:var(--soft)}
-.cbars i b{display:block;height:100%;background:var(--ink)}
-.cbars div:first-child i b{background:var(--acc)}
-.cbars .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
-.err h3{font-size:24px;margin-bottom:6px}
-.err p{font-size:15px;margin:0 0 12px}
-.sample{margin-top:24px}
-.sample img{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#fff}
-.sample figcaption{font-size:13px;color:var(--mute);margin-top:6px}
-@media(max-width:900px){.err{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band">
-  <div class="wrap">
-    <div class="sec"><h2>4. Where it still fails</h2><p>21 of 2,000 validation images were wrong. Filter them by type. Almost all are one character off, and most are the same confusion.</p></div>
-    <div class="err">
-      <div>
-        <div class="filters" id="efil">
-          <button type="button" data-f="all" aria-pressed="true">All 20 shown</button>
-          <button type="button" data-f="6G" aria-pressed="false">6 → G</button>
-          <button type="button" data-f="89" aria-pressed="false">6 or 8 → 9</button>
-          <button type="button" data-f="other" aria-pressed="false">Other</button>
-          <button type="button" data-f="noise" aria-pressed="false">Label noise</button>
-        </div>
-        <div style="overflow-x:auto"><table class="etab"><thead><tr><th>True label</th><th>Model read</th><th>Edits</th></tr></thead><tbody id="etb"></tbody></table></div>
-      </div>
-      <div>
-        <h3>The character "6" causes most errors</h3>
-        <p>Error rate per character, out of every time it appears in the validation labels. 6 is wrong 12 times in 414, usually read as G, whose curve looks the same when the top stroke is noisy.</p>
-        <div class="cbars" id="cbars"></div>
-        <p style="margin-top:14px"><b>Fix I'd try next:</b> oversample 6/G pairs during training, or add a small 6-vs-G classifier on just those frames. Beam search didn't help here (greedy and beam both scored 0.19%), so the cheaper greedy decoder is the right default.</p>
-        <figure class="sample"><img src="val-predictions.jpg" alt="Eight validation images with their true and predicted labels, all correct" width="1589" height="483" loading="lazy"><figcaption>Original notebook output: validation images with true and predicted labels.</figcaption></figure>
-      </div>
-    </div>
-  </div>
-</section>
-
-<style>
 .walk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .wbox{background:var(--panel,var(--bg));border:3px solid var(--ink);box-shadow:5px 5px 0 var(--sh,#111);padding:14px}
 .wbox svg{display:block;width:100%;max-width:900px;height:auto;margin:0 auto;font-family:"JetBrains Mono",monospace}
@@ -336,7 +198,7 @@ html{scroll-padding-top:96px}
 </style>
 <section class="band">
   <div class="wrap">
-    <div class="sec"><h2>5. Follow one image through the model</h2><p>One image's path from pixels to text. The shapes match my real model; the numbers inside are for illustration, and only 16 of the 64 frames are drawn.</p></div>
+    <div class="sec"><h2>2. Follow one image through the model</h2><p>One image's path from pixels to text. The shapes match my real model; the numbers inside are for illustration, and only 16 of the 64 frames are drawn.</p></div>
     <div class="walk">
       <div class="presets" id="wpills"></div>
       <div class="wbox"><svg id="wsv" viewBox="0 0 680 300" role="img" aria-label="Current stage of the CRNN pipeline"></svg></div>
@@ -416,6 +278,144 @@ $('wplay').addEventListener('click',()=>{if(tm){stop();return}$('wplay').textCon
 go(0);
 }
 </script>
+
+<style>
+.ctc{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.frames{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+.fr{border:1px solid var(--rule);background:var(--bg);color:inherit;border-radius:6px;font:500 18px "JetBrains Mono",monospace;padding:12px 0;cursor:pointer;min-height:48px;transition:background .25s,color .25s,opacity .25s,transform .25s}
+.fr:hover{border-color:var(--ink)}
+.fr.blank{color:var(--mute)}
+.fr.step1.dup{opacity:.25;transform:translateY(6px)}
+.fr.step2.blank{opacity:.2;transform:translateY(6px)}
+.fr.keep{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.out{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 20px;border-top:2px solid var(--ink);padding-top:14px}
+.out .mono{font-size:clamp(34px,5vw,52px);letter-spacing:.14em;color:var(--acc)}
+.out span{font-size:15px;color:var(--mute)}
+.out .tick{font-weight:600}
+.expl{font-size:15px;margin:0;max-width:78ch}
+@media(max-width:600px){.fr{font-size:13px;padding:8px 0;min-height:40px}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>3. How CTC turns frames into text</h2><p>The model outputs a character, or a blank "–", for each vertical slice of the image (64 slices in my model; 20 here for clarity). CTC decoding merges repeats, then drops blanks. Click any frame to change it.</p></div>
+    <div class="ctc">
+      <div class="presets" id="cpre">
+        <button type="button" data-c="A99R4D" aria-pressed="true">A99R4D: double letters</button>
+        <button type="button" data-c="38NHJ5" aria-pressed="false">38NHJ5</button>
+        <button type="button" data-c="K6HERM" aria-pressed="false">K6HERM: the 6 vs G mistake</button>
+      </div>
+      <div class="tl"><span>Left of image</span><span>Right of image</span></div>
+      <div class="frames" id="frames"></div>
+      <div class="steps">
+        <button class="btn pri" type="button" id="cstep">Step 1: merge repeats</button>
+        <button class="btn" type="button" id="creset">Reset</button>
+        <span id="chint" style="font-size:14px;color:var(--mute)"></span>
+      </div>
+      <div class="out" aria-live="polite"><span>Decoded</span><b class="mono" id="cout"></b><span class="tick" id="ctick"></span></div>
+      <p class="expl" id="cexpl"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.train{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.fig{position:relative;height:340px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px "JetBrains Mono",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px}
+.tctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.tctl input{flex:1;min-width:160px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ep h3{font-size:clamp(30px,3.4vw,44px)}
+.ep .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:16px}
+.ep .grid div{border-top:1px solid var(--rule);padding-top:8px}
+.ep .grid .num{font-size:34px}
+.ep .grid span{display:block;font-size:13px;color:var(--mute)}
+.ep .story{margin-top:16px;padding:14px 16px;background:var(--bg);border-left:4px solid var(--acc);font-size:15px}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+@media(max-width:900px){.train{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band soft">
+  <div class="wrap">
+    <div class="sec"><h2>4. Replay training, epoch by epoch</h2><p>The real log from my notebook. Press play and watch the model learn nothing for 14 epochs, then learn almost everything in 4.</p></div>
+    <div class="train">
+      <div>
+        <div class="seg" role="group" aria-label="Metric"><button type="button" data-k="acc" aria-pressed="true">Exact match</button><button type="button" data-k="cer" aria-pressed="false">Character error</button><button type="button" data-k="loss" aria-pressed="false">CTC loss</button></div>
+        <div class="fig" id="fig"></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Train</span><span><i style="background:var(--acc)"></i>Validation</span></div>
+        <div class="tctl"><button class="btn pri" type="button" id="play">Play</button><input type="range" id="ep" min="1" max="30" value="25" aria-label="Epoch"></div>
+      </div>
+      <div class="ep" aria-live="polite">
+        <h3 id="eph"></h3>
+        <div class="grid">
+          <div><div class="num" id="eva"></div><span>validation exact match</span></div>
+          <div><div class="num" id="evc"></div><span>validation character error</span></div>
+          <div><div class="num" id="eta"></div><span>train exact match</span></div>
+          <div><div class="num" id="evl"></div><span>validation CTC loss</span></div>
+        </div>
+        <div class="story" id="story"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.err{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters button{border:1px solid var(--rule);background:var(--bg);color:inherit;font:inherit;font-size:14px;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.etab{width:100%;border-collapse:collapse}
+.etab th,.etab td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+.etab thead th{border-bottom:2px solid var(--ink);color:var(--mute);font-size:13px;font-weight:600}
+.etab td.m{font:500 17px "JetBrains Mono",monospace;letter-spacing:.08em}
+.etab td.m em{font-style:normal;background:var(--acc);color:#fff;border-radius:3px;padding:0 2px}
+.etab td.d{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.cbars{margin-top:8px}
+.cbars div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 7em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
+.cbars .c{font:500 20px "JetBrains Mono",monospace}
+.cbars i{display:block;height:16px;background:var(--soft)}
+.cbars i b{display:block;height:100%;background:var(--ink)}
+.cbars div:first-child i b{background:var(--acc)}
+.cbars .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.err h3{font-size:24px;margin-bottom:6px}
+.err p{font-size:15px;margin:0 0 12px}
+.sample{margin-top:24px}
+.sample img{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#fff}
+.sample figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+@media(max-width:900px){.err{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="sec"><h2>5. Where it still fails</h2><p>21 of 2,000 validation images were wrong. Filter them by type. Almost all are one character off, and most are the same confusion.</p></div>
+    <div class="err">
+      <div>
+        <div class="filters" id="efil">
+          <button type="button" data-f="all" aria-pressed="true">All 20 shown</button>
+          <button type="button" data-f="6G" aria-pressed="false">6 → G</button>
+          <button type="button" data-f="89" aria-pressed="false">6 or 8 → 9</button>
+          <button type="button" data-f="other" aria-pressed="false">Other</button>
+          <button type="button" data-f="noise" aria-pressed="false">Label noise</button>
+        </div>
+        <div style="overflow-x:auto"><table class="etab"><thead><tr><th>True label</th><th>Model read</th><th>Edits</th></tr></thead><tbody id="etb"></tbody></table></div>
+      </div>
+      <div>
+        <h3>The character "6" causes most errors</h3>
+        <p>Error rate per character, out of every time it appears in the validation labels. 6 is wrong 12 times in 414, usually read as G, whose curve looks the same when the top stroke is noisy.</p>
+        <div class="cbars" id="cbars"></div>
+        <p style="margin-top:14px"><b>Fix I'd try next:</b> oversample 6/G pairs during training, or add a small 6-vs-G classifier on just those frames. Beam search didn't help here (greedy and beam both scored 0.19%), so the cheaper greedy decoder is the right default.</p>
+        <figure class="sample"><img src="val-predictions.jpg" alt="Eight validation images with their true and predicted labels, all correct" width="1589" height="483" loading="lazy"><figcaption>Original notebook output: validation images with true and predicted labels.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
 
 <style>
 .arch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
@@ -566,7 +566,7 @@ const AR=[['Input','1 × 64 × 256','A grayscale image resized to 64 × 256 and 
 ['CNN','256 × 1 × 64','Four stages of convolutions with residual blocks and pooling. Height is pooled away while width is kept, so each of the 64 columns becomes a time step that "looks at" one vertical slice.'],
 ['BiLSTM × 2','64 × 512','Two bidirectional LSTM layers, 256 hidden units each way. Reading left-to-right and right-to-left helps with characters that overlap or are cut by the blob.'],
 ['Linear','64 × 37','Projects each time step onto 37 classes: 26 letters, 10 digits and the CTC blank.'],
-['CTC','6 characters','Training uses CTC loss, so no per-character position labels are needed. Inference merges repeats and drops blanks (section 2), with greedy or beam search (width 5).']];
+['CTC','6 characters','Training uses CTC loss, so no per-character position labels are needed. Inference merges repeats and drops blanks (section 3), with greedy or beam search (width 5).']];
 $('arch').innerHTML=AR.map((a,i)=>`<button type="button" data-a="${i}" aria-pressed="false"><b>${a[0]}</b><span>${a[1]}</span></button>`).join('');
 function ar(i){document.querySelectorAll('#arch button').forEach((b,k)=>b.setAttribute('aria-pressed',k<=i));$('adet').innerHTML=`<b>${AR[i][0]}</b> · <span class="mono" style="font-size:14px">${AR[i][1]}</span><br>${AR[i][2]}`}
 document.querySelectorAll('#arch button').forEach(b=>b.addEventListener('click',()=>ar(+b.dataset.a)));ar(1);
